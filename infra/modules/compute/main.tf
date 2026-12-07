@@ -235,7 +235,7 @@ resource "aws_launch_template" "backend" {
     cd "$BACK_DIR"
     python3.11 -m venv .venv
     .venv/bin/pip install --upgrade pip
-    .venv/bin/pip install -r requirements.txt boto3
+    .venv/bin/pip install -r requirements.txt boto3 pillow
 
     cat << 'ENVEOF' > "$BACK_DIR/.env"
     APP_NAME=DarMate API
