@@ -44,5 +44,5 @@ variable "ses_sender_email" {
 variable "repo_url" {
   description = "URL du depot Git de l'application DarMate"
   type        = string
-  default     = "https://github.com/amalromdhane/DarMate.git"
+  default     = "https://github.com/soc-ux/Darmate-projet.git"
 }

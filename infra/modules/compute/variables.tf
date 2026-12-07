@@ -42,7 +42,7 @@ variable "aws_region" {
 variable "repo_url" {
   type        = string
   description = "URL du depot Git contenant l'application DarMate"
-  default     = "https://github.com/amalromdhane/DarMate.git"
+  default     = "https://github.com/soc-ux/Darmate-projet.git"
 }
 
 variable "db_address" {
