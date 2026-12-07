@@ -1,0 +1,129 @@
+<!-- <h1>Créer un compte</h1>
+<p>Un même compte permet de chercher un logement et d’en proposer.</p>
+<form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+  <input formControlName="first_name" placeholder="Prénom"><input formControlName="last_name" placeholder="Nom">
+  <input formControlName="email" type="email" placeholder="E-mail"><input formControlName="password" type="password" placeholder="Mot de passe (8 caractères min.)">
+  <button [disabled]="form.invalid || busy()">Créer mon compte</button>
+</form>
+
+<div class="role-choice">
+  <label><input type="radio" formControlName="role" value="SEEKER"> Je cherche un logement</label>
+  <label><input type="radio" formControlName="role" value="OWNER"> Je suis propriétaire</label>
+</div> -->
+<div class="wrap">
+  <div class="shell">
+    <aside class="aside">
+  <a class="brand" routerLink="/">
+    <span class="logo"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>Dar<b>Mate</b>
+  </a>
+  <h2>Rejoignez <em>DarMate</em></h2>
+  <p class="lead">Trouvez un logement, un colocataire ou un locataire, en quelques minutes.</p>
+
+  <svg class="art" viewBox="0 0 420 390" role="img" aria-label="Illustration : une maison à louer, des immeubles et deux colocataires">
+    <defs>
+      <pattern id="rw" width="26" height="30" patternUnits="userSpaceOnUse"><rect x="4" y="6" width="16" height="18" rx="2" class="win"/></pattern>
+    </defs>
+    <circle class="halo" cx="210" cy="140" r="132"/>
+    <g class="cloud c1"><ellipse cx="80" cy="46" rx="34" ry="10"/><ellipse cx="102" cy="38" rx="22" ry="10"/></g>
+    <g class="cloud c2"><ellipse cx="350" cy="30" rx="28" ry="8"/><ellipse cx="368" cy="24" rx="18" ry="8"/></g>
+
+    <rect class="ground" x="14" y="246" width="392" height="6" rx="3"/>
+
+    <!-- immeubles -->
+    <rect class="bld" x="254" y="66" width="86" height="182" rx="4"/>
+    <rect x="260" y="74" width="78" height="150" fill="url(#rw)"/>
+    <rect class="win lit" x="264" y="80" width="16" height="18" rx="2"/>
+    <rect class="win lit l2" x="290" y="140" width="16" height="18" rx="2"/>
+    <rect class="win lit l3" x="316" y="110" width="16" height="18" rx="2"/>
+    <rect class="bld2" x="344" y="136" width="58" height="112" rx="4"/>
+    <rect x="348" y="144" width="52" height="90" fill="url(#rw)"/>
+    <rect class="door" x="286" y="214" width="22" height="34" rx="3"/>
+
+    <!-- maison -->
+    <rect class="chimney" x="164" y="104" width="14" height="30"/>
+    <polygon class="roof" points="54,166 132,96 210,166"/>
+    <rect class="house" x="68" y="164" width="128" height="84" rx="3"/>
+    <rect class="win lit" x="82" y="182" width="26" height="26" rx="3"/>
+    <rect class="win lit l2" x="156" y="182" width="26" height="26" rx="3"/>
+    <rect class="door" x="119" y="196" width="26" height="52" rx="3"/>
+    <circle class="knob" cx="139" cy="223" r="2.5"/>
+
+    <!-- colocataires -->
+    <g class="p1"><circle cx="218" cy="204" r="9"/><rect x="208" y="215" width="20" height="33" rx="10"/></g>
+    <g class="p2"><circle cx="240" cy="210" r="8"/><rect x="231" y="220" width="18" height="28" rx="9"/></g>
+
+    <!-- arbre -->
+    <rect class="trunk" x="30" y="214" width="8" height="34"/>
+    <circle class="leaf" cx="34" cy="200" r="24"/>
+
+    <!-- étiquette et pin -->
+    <g class="tag"><rect x="86" y="54" width="92" height="32" rx="16"/><text x="132" y="75" text-anchor="middle">À louer</text></g>
+    <g class="pin" transform="translate(300 38)"><path d="M0 -22C-12 -22 -19 -13 -19 -4C-19 9 0 24 0 24C0 24 19 9 19 -4C19 -13 12 -22 0 -22Z"/><circle cy="-4" r="7"/></g>
+  </svg>
+</aside>
+
+    <section class="panel">
+      <h1>Créer un compte</h1>
+      <p class="sub">Déjà inscrit ? <a routerLink="/auth/login">Se connecter</a></p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (showSummary() && missing().length) {
+          <div class="summary" role="alert">
+            <b>Merci de compléter ou corriger :</b>
+            <ul>@for (m of missing(); track m) { <li>{{ m }}</li> }</ul>
+          </div>
+        }
+
+        <fieldset class="roles">
+          <legend>Je m’inscris pour</legend>
+          <label class="opt"><input type="radio" formControlName="role" value="SEEKER"><span><b>Chercher un logement</b><small>Louer ou trouver des colocataires</small></span></label>
+          <label class="opt"><input type="radio" formControlName="role" value="OWNER"><span><b>Proposer un logement</b><small>Publier mes annonces</small></span></label>
+        </fieldset>
+
+        <div class="two">
+          <label>Prénom
+            <input formControlName="first_name" autocomplete="given-name" placeholder="Votre prénom" [class.bad]="invalid('first_name')">
+            @if (invalid('first_name')) { <small class="e">Indiquez votre prénom.</small> }</label>
+          <label>Nom
+            <input formControlName="last_name" autocomplete="family-name" placeholder="Votre nom" [class.bad]="invalid('last_name')">
+            @if (invalid('last_name')) { <small class="e">Indiquez votre nom.</small> }</label>
+        </div>
+
+        <label>Adresse e-mail
+          <input formControlName="email" type="email" autocomplete="email" placeholder="vous@exemple.com" [class.bad]="invalid('email')">
+          @if (invalid('email')) { <small class="e">Saisissez une adresse e-mail valide.</small> }</label>
+
+        <div class="two">
+          <label>Téléphone
+            <input formControlName="phone" type="tel" autocomplete="tel" placeholder="+216 20 123 456" [class.bad]="invalid('phone')">
+            @if (invalid('phone')) { <small class="e">Numéro invalide (8 chiffres minimum).</small> }</label>
+          <label>Ville
+            <select formControlName="city_id" [class.bad]="invalid('city_id')">
+              <option [ngValue]="0">Choisir ma ville</option>
+              @for (c of cities(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+            </select>
+            @if (invalid('city_id')) { <small class="e">Choisissez votre ville.</small> }</label>
+        </div>
+
+        <label>Date de naissance
+          <input formControlName="birth_date" type="date" [max]="maxBirth" [class.bad]="invalid('birth_date')">
+          @if (invalid('birth_date')) { <small class="e">Vous devez avoir 18 ans minimum.</small> }</label>
+
+        <div class="two">
+          <label>Mot de passe
+            <span class="pw">
+              <input formControlName="password" [type]="showPwd() ? 'text' : 'password'" autocomplete="new-password" placeholder="8 caractères minimum" [class.bad]="invalid('password')">
+              <button type="button" class="eye" (click)="showPwd.set(!showPwd())" [attr.aria-pressed]="showPwd()">{{ showPwd() ? 'Masquer' : 'Afficher' }}</button>
+            </span>
+            @if (invalid('password')) { <small class="e">8 caractères minimum.</small> }</label>
+          <label>Confirmation
+            <input formControlName="confirm" [type]="showPwd() ? 'text' : 'password'" autocomplete="new-password" placeholder="Répétez le mot de passe" [class.bad]="invalid('confirm') || (form.hasError('mismatch') && form.controls.confirm.touched)">
+            @if (form.controls.confirm.touched && form.hasError('mismatch')) { <small class="e">Les mots de passe ne correspondent pas.</small> }
+            @else if (invalid('confirm')) { <small class="e">Confirmez votre mot de passe.</small> }</label>
+        </div>
+
+        <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Création…' : 'Créer mon compte' }}</button>
+      </form>
+    </section>
+  </div>
+</div>

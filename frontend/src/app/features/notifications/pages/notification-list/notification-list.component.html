@@ -1,0 +1,51 @@
+<!-- <div class="row"><h1>Notifications ({{ unread() }} non lues)</h1><button class="alt" (click)="readAll()">Tout marquer comme lu</button></div>
+@for (n of items(); track n.id) { <div class="card item" [class.read]="n.is_read" (click)="read(n)"><b>{{ n.title }}</b><p>{{ n.body }}</p></div> } @empty { <p>Rien de nouveau.</p> } -->
+
+
+<div class="wrap">
+  <header class="top">
+    <span class="deco" aria-hidden="true"><app-icon name="bell" [size]="200" /></span>
+    <div class="intro">
+      <p class="eyebrow"><span class="bubble"><app-icon name="bell" [size]="15" /></span> Activité</p>
+      <h1>Notifications</h1>
+      <p class="sub">{{ unread() ? 'Vous avez du nouveau.' : 'Vous êtes à jour.' }}</p>
+      @if (items().length) {
+        <div class="stats">
+          <span><app-icon name="bell" [size]="15" /> <b>{{ items().length }}</b> notification{{ items().length > 1 ? 's' : '' }}</span>
+          <span><app-icon name="clock" [size]="15" /> <b>{{ unread() }}</b> non lue{{ unread() > 1 ? 's' : '' }}</span>
+        </div>
+      }
+    </div>
+    @if (unread()) { <button type="button" class="outline" (click)="readAll()"><app-icon name="check" [size]="16" /> Tout marquer comme lu</button> }
+  </header>
+
+  @if (loading()) {
+    <div class="list">@for (s of skeletons; track s) { <div class="sk"></div> }</div>
+  } @else if (items().length) {
+    <div class="chips" role="tablist">
+      <button type="button" role="tab" class="chip" [class.on]="tab() === 'all'" [attr.aria-selected]="tab() === 'all'" (click)="tab.set('all')">Toutes <small>{{ items().length }}</small></button>
+      <button type="button" role="tab" class="chip" [class.on]="tab() === 'unread'" [attr.aria-selected]="tab() === 'unread'" (click)="tab.set('unread')">Non lues <small>{{ unread() }}</small></button>
+    </div>
+    <div class="list">
+      @for (n of visible(); track n.id; let i = $index) {
+        <article class="card" [class.new]="!n.is_read" [style.--i]="i" tabindex="0" role="button" (click)="open(n)" (keydown.enter)="open(n)"
+                 [attr.aria-label]="n.title + (n.is_read ? '' : ' (non lue)')">
+          <span class="ic"><app-icon [name]="icon(n)" [size]="20" /></span>
+          <div class="txt">
+            <h3>{{ n.title }}</h3>
+            @if (n.body) { <p>{{ n.body }}</p> }
+            @if (n.created_at) { <small class="when"><app-icon name="clock" [size]="12" /> {{ ago(n.created_at) }}</small> }
+          </div>
+          @if (!n.is_read) { <span class="dot" aria-hidden="true"></span> }
+          @if (n.link) { <app-icon class="go" name="right" [size]="18" /> }
+        </article>
+      } @empty { <div class="none"><p>Aucune notification non lue.</p><button type="button" class="chip on" (click)="tab.set('all')">Voir toutes les notifications</button></div> }
+    </div>
+  } @else {
+    <div class="empty">
+      <span class="orb"><span class="ring"></span><span class="ring r2"></span><app-icon name="bell" [size]="30" /></span>
+      <h2>Rien de nouveau</h2>
+      <p>Les messages, demandes et visites vous seront signalés ici.</p>
+    </div>
+  }
+</div>

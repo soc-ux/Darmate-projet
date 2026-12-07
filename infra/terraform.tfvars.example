@@ -1,0 +1,6 @@
+# Copiez ce fichier vers terraform.tfvars et renseignez vos valeurs (ne jamais commiter terraform.tfvars)
+aws_region       = "us-east-1"
+project_name     = "darmate"
+db_password      = "ChangeMe!DarMate2026"
+alert_email      = "" # Ex: "votre.email@gmail.com" pour recevoir les alarmes CloudWatch via SNS
+ses_sender_email = "" # Ex: "votre.email@gmail.com" si vous activez Amazon SES

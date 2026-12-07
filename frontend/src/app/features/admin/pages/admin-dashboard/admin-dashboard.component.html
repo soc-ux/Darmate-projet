@@ -1,0 +1,542 @@
+<div class="admin-shell" [class.collapsed]="sidebarCollapsed()">
+  <!-- Mobile backdrop -->
+  @if (mobileNavOpen()) {
+    <div class="sidebar-backdrop" (click)="mobileNavOpen.set(false)" aria-hidden="true"></div>
+  }
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <aside class="sidebar" [class.open]="mobileNavOpen()" aria-label="Menu d'administration">
+    <div class="sb-top">
+      <div class="sb-brand">
+        <span class="sb-logo"><app-icon name="shield" [size]="18" /></span>
+        @if (!sidebarCollapsed()) {
+          <div class="sb-brand-txt">
+            <strong>DarMate</strong>
+            <span>Console Admin</span>
+          </div>
+        }
+      </div>
+
+      <button type="button" class="sb-toggle desktop-only" (click)="sidebarCollapsed.set(!sidebarCollapsed())"
+              [attr.aria-label]="sidebarCollapsed() ? 'Déplier le menu' : 'Réduire le menu'">
+        <app-icon [name]="sidebarCollapsed() ? 'right' : 'left'" [size]="16" />
+      </button>
+      <button type="button" class="sb-toggle mobile-only" (click)="mobileNavOpen.set(false)" aria-label="Fermer le menu">
+        <app-icon name="x" [size]="16" />
+      </button>
+    </div>
+
+    <div class="sb-nav">
+      @if (!sidebarCollapsed()) { <p class="sb-group">Pilotage</p> }
+      <button type="button" class="sb-item" [class.active]="section() === 'overview'" (click)="openSection('overview')"
+              [title]="sidebarCollapsed() ? 'Vue d\'ensemble' : ''">
+        <span class="sb-ic"><app-icon name="chart" [size]="18" /></span>
+        @if (!sidebarCollapsed()) { <span class="sb-lbl">Tableau de bord</span> }
+      </button>
+
+      @if (!sidebarCollapsed()) { <p class="sb-group">Modération & Supervision</p> }
+      <button type="button" class="sb-item" [class.active]="section() === 'properties'" (click)="openSection('properties')"
+              [title]="sidebarCollapsed() ? 'Annonces' : ''">
+        <span class="sb-ic"><app-icon name="building" [size]="18" /></span>
+        @if (!sidebarCollapsed()) {
+          <span class="sb-lbl">Annonces</span>
+          @if (pendingCount() > 0) {
+            <span class="sb-badge warn">{{ pendingCount() }}</span>
+          } @else { @if (stats(); as st) {
+            <span class="sb-badge">{{ st.properties }}</span>
+          } }
+        }
+      </button>
+
+      <button type="button" class="sb-item" [class.active]="section() === 'users'" (click)="openSection('users')"
+              [title]="sidebarCollapsed() ? 'Comptes inscrits' : ''">
+        <span class="sb-ic"><app-icon name="users" [size]="18" /></span>
+        @if (!sidebarCollapsed()) {
+          <span class="sb-lbl">Comptes inscrits</span>
+          @if (stats(); as st) {
+            <span class="sb-badge">{{ st.users }}</span>
+          }
+        }
+      </button>
+      <a class="sb-item" routerLink="/profile" [title]="sidebarCollapsed() ? 'Mon profil' : ''">
+        <span class="sb-ic"><app-icon name="sliders" [size]="18" /></span>
+        @if (!sidebarCollapsed()) { <span class="sb-lbl">Mon profil</span> }
+      </a>
+    </div>
+
+    <div class="sb-footer">
+      <div class="sb-user">
+        <span class="sb-avatar">{{ adminInitial() }}</span>
+        @if (!sidebarCollapsed()) {
+          <div class="sb-user-meta">
+            <strong>Administrateur</strong>
+            <small>{{ auth.user()?.email }}</small>
+          </div>
+        }
+      </div>
+      @if (!sidebarCollapsed()) {
+        <button type="button" class="sb-logout" (click)="auth.logout()">Déconnexion</button>
+      }
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="workspace">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="tb-left">
+        <button type="button" class="tb-menu mobile-only" (click)="mobileNavOpen.set(true)" aria-label="Ouvrir le menu">
+          <app-icon name="sliders" [size]="18" />
+        </button>
+        <div>
+          <div class="breadcrumb">
+            <span>Administration</span>
+            <app-icon name="right" [size]="13" />
+            <strong>{{ sectionTitle() }}</strong>
+          </div>
+          <h1>{{ sectionTitle() }}</h1>
+          <p class="tb-sub">{{ sectionSubtitle() }}</p>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        @if (pendingCount() > 0 && section() !== 'properties') {
+          <button type="button" class="alert-cta" (click)="openSection('properties', 'PENDING')">
+            <app-icon name="clock" [size]="15" /> {{ pendingCount() }} annonce{{ pendingCount() > 1 ? 's' : '' }} à valider
+          </button>
+        }
+       
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ==================== US-58 : TABLEAU DE BORD GLOBAL ==================== -->
+      @if (section() === 'overview') {
+        @if (stats(); as st) {
+          <!-- 4 Primary KPI Cards -->
+          <section class="kpi-grid" aria-label="Indicateurs principaux">
+            <article class="kpi-card clickable" (click)="openSection('users')">
+              <div class="kpi-top">
+                <span class="kpi-lbl">Membres inscrits</span>
+                <span class="kpi-ic"><app-icon name="users" [size]="18" /></span>
+              </div>
+              <div class="kpi-val">{{ st.users }}</div>
+              <div class="kpi-foot">
+                <span class="delta good">+{{ st.new_users_7d }} sur 7j</span>
+                <span>{{ st.active_users }} actifs</span>
+              </div>
+            </article>
+
+            <article class="kpi-card clickable" (click)="openSection('properties', 'AVAILABLE')">
+              <div class="kpi-top">
+                <span class="kpi-lbl">Annonces en ligne</span>
+                <span class="kpi-ic teal"><app-icon name="building" [size]="18" /></span>
+              </div>
+              <div class="kpi-val">{{ st.available_properties }}</div>
+              <div class="kpi-foot">
+                <span>sur {{ st.properties }} annonces totales</span>
+              </div>
+            </article>
+
+            <article class="kpi-card clickable" [class.highlight]="(st.pending_properties ?? 0) > 0" (click)="openSection('properties', 'PENDING')">
+              <div class="kpi-top">
+                <span class="kpi-lbl">En attente de validation</span>
+                <span class="kpi-ic amber"><app-icon name="clock" [size]="18" /></span>
+              </div>
+              <div class="kpi-val">{{ st.pending_properties ?? 0 }}</div>
+              <div class="kpi-foot">
+                <span class="link-txt">Ouvrir la file de modération →</span>
+              </div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-lbl">Demandes de location</span>
+                <span class="kpi-ic blue"><app-icon name="key" [size]="18" /></span>
+              </div>
+              <div class="kpi-val">{{ st.rental_requests }}</div>
+              <div class="kpi-foot">
+                <span>{{ st.confirmed_rentals ?? 0 }} location{{ (st.confirmed_rentals ?? 0) > 1 ? 's' : '' }} confirmée{{ (st.confirmed_rentals ?? 0) > 1 ? 's' : '' }}</span>
+              </div>
+            </article>
+          </section>
+
+          <!-- Secondary Operational Strip -->
+          <section class="mini-strip" aria-label="Activité secondaire">
+            <div class="mini-cell">
+              <span class="mini-ic"><app-icon name="eye" [size]="17" /></span>
+              <div><b>{{ st.total_views ?? 0 }}</b><small>Vues cumulées</small></div>
+            </div>
+            <div class="mini-cell">
+              <span class="mini-ic"><app-icon name="calendar" [size]="17" /></span>
+              <div><b>{{ st.visits ?? 0 }}</b><small>Visites planifiées</small></div>
+            </div>
+            <div class="mini-cell">
+              <span class="mini-ic"><app-icon name="users" [size]="17" /></span>
+              <div><b>{{ st.groups }}</b><small>Groupes colocation</small></div>
+            </div>
+            <div class="mini-cell">
+              <span class="mini-ic"><app-icon name="message" [size]="17" /></span>
+              <div><b>{{ st.messages_7d }}</b><small>Messages (7 jours)</small></div>
+            </div>
+          </section>
+
+          <!-- Analytics Breakdown Row -->
+          <section class="grid-2">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Répartition des comptes</h2>
+                  <p>Statut des comptes et distribution par rôle.</p>
+                </div>
+                <button type="button" class="link-btn" (click)="openSection('users')">Voir tout →</button>
+              </div>
+
+              <div class="dist-list">
+                @for (row of userBreakdown(); track row.key) {
+                  <div class="dist-row">
+                    <div class="dist-head">
+                      <span class="dist-lbl"><span class="dot" [attr.data-k]="row.key"></span> {{ row.label }}</span>
+                      <span><b>{{ row.count }}</b> <small>({{ row.pct }}%)</small></span>
+                    </div>
+                    <div class="track"><div class="fill" [attr.data-k]="row.key" [style.width.%]="row.pct"></div></div>
+                  </div>
+                }
+              </div>
+
+              <div class="role-split">
+                <div class="role-box">
+                  <span class="role-ic"><app-icon name="search" [size]="16" /></span>
+                  <div><b>{{ st.seekers }}</b><small>Chercheurs</small></div>
+                </div>
+                <div class="role-box">
+                  <span class="role-ic"><app-icon name="home" [size]="16" /></span>
+                  <div><b>{{ st.owners }}</b><small>Propriétaires</small></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>État du parc immobilier</h2>
+                  <p>Ventilation de toutes les annonces enregistrées.</p>
+                </div>
+                <button type="button" class="link-btn" (click)="openSection('properties', '')">Gérer →</button>
+              </div>
+
+              <div class="dist-list">
+                @for (row of propertyBreakdown(); track row.key) {
+                  <div class="dist-row">
+                    <div class="dist-head">
+                      <span class="dist-lbl"><span class="dot" [attr.data-k]="row.key"></span> {{ row.label }}</span>
+                      <span><b>{{ row.count }}</b> <small>({{ row.pct }}%)</small></span>
+                    </div>
+                    <div class="track"><div class="fill" [attr.data-k]="row.key" [style.width.%]="row.pct"></div></div>
+                  </div>
+                }
+              </div>
+            </article>
+          </section>
+
+          <!-- Recent Activity Preview Row -->
+          <section class="grid-2">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Dernières annonces</h2>
+                  <p>Accès rapide à la vérification des logements.</p>
+                </div>
+                <button type="button" class="link-btn" (click)="openSection('properties', '')">Tout voir →</button>
+              </div>
+
+              <div class="preview-list">
+                @for (p of recentProperties(); track p.id) {
+                  <div class="preview-row">
+                    <div class="preview-main">
+                      <strong>{{ p.title }}</strong>
+                      <small>{{ p.owner_name }} · {{ p.city_name }} · {{ p.price | number: '1.0-0' }} DT</small>
+                    </div>
+                    <span class="pill-st" [attr.data-s]="p.status">{{ p.status | statusLabel }}</span>
+                  </div>
+                } @empty {
+                  <p class="muted-empty">Aucune annonce enregistrée pour le moment.</p>
+                }
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Derniers membres inscrits</h2>
+                  <p>Supervision rapide des comptes récents.</p>
+                </div>
+                <button type="button" class="link-btn" (click)="openSection('users')">Tout voir →</button>
+              </div>
+
+              <div class="preview-list">
+                @for (u of (users()?.items ?? []).slice(0, 5); track u.id) {
+                  <div class="preview-row">
+                    <div class="preview-user">
+                      <span class="mini-av" [attr.data-status]="u.status">{{ displayName(u).charAt(0).toUpperCase() }}</span>
+                      <div class="preview-main">
+                        <strong>{{ displayName(u) }}</strong>
+                        <small>{{ u.email }}</small>
+                      </div>
+                    </div>
+                    <span class="pill-st" [attr.data-status]="u.status">{{ u.status | statusLabel }}</span>
+                  </div>
+                } @empty {
+                  <p class="muted-empty">Aucun compte inscrit.</p>
+                }
+              </div>
+            </article>
+          </section>
+        } @else {
+          <div class="kpi-grid">@for (s of [1,2,3,4]; track s) { <div class="sk"></div> }</div>
+        }
+      }
+
+      <!-- ==================== US-59 : MODÉRATION DES ANNONCES ==================== -->
+      @if (section() === 'properties') {
+        <section class="panel">
+          <div class="toolbar">
+            <div class="chips" role="group" aria-label="Filtrer les annonces par statut">
+              <button type="button" class="chip" [class.on]="propStatus() === ''" (click)="setPropFilter('')">
+                Toutes @if (stats(); as st) { <small>{{ st.properties }}</small> }
+              </button>
+              <button type="button" class="chip" [class.on]="propStatus() === 'PENDING'" (click)="setPropFilter('PENDING')">
+                En attente @if (stats(); as st) { <small>{{ st.pending_properties ?? 0 }}</small> }
+              </button>
+              <button type="button" class="chip" [class.on]="propStatus() === 'AVAILABLE'" (click)="setPropFilter('AVAILABLE')">
+                Disponibles @if (stats(); as st) { <small>{{ st.available_properties }}</small> }
+              </button>
+              <button type="button" class="chip" [class.on]="propStatus() === 'REJECTED'" (click)="setPropFilter('REJECTED')">
+                Rejetées @if (stats(); as st) { <small>{{ st.rejected_properties ?? 0 }}</small> }
+              </button>
+              <button type="button" class="chip" [class.on]="propStatus() === 'SUSPENDED'" (click)="setPropFilter('SUSPENDED')">
+                Suspendues @if (stats(); as st) { <small>{{ st.suspended_properties ?? 0 }}</small> }
+              </button>
+              <button type="button" class="chip" [class.on]="propStatus() === 'DRAFT'" (click)="setPropFilter('DRAFT')">
+                Brouillons @if (stats(); as st) { <small>{{ st.draft_properties ?? 0 }}</small> }
+              </button>
+              <button type="button" class="chip" [class.on]="propStatus() === 'RENTED'" (click)="setPropFilter('RENTED')">
+                Louées @if (stats(); as st) { <small>{{ st.rented_properties ?? 0 }}</small> }
+              </button>
+            </div>
+
+            <div class="search-bar">
+              <app-icon name="search" [size]="16" />
+              <input [(ngModel)]="propQuery" placeholder="Rechercher par titre ou description…" (keyup.enter)="propPage.set(1); loadProperties()" />
+              <button type="button" class="btn-search" (click)="propPage.set(1); loadProperties()" [disabled]="loading()">Rechercher</button>
+            </div>
+          </div>
+
+          <div class="prop-list">
+            @for (p of properties()?.items ?? []; track p.id) {
+              <article class="prop-card">
+                <div class="prop-thumb">
+                  @if (propCover(p); as src) {
+                    <img [src]="src" [alt]="p.title" loading="lazy" />
+                  } @else {
+                    <span class="ph"><app-icon name="home" [size]="32" /></span>
+                  }
+                  <span class="st" [attr.data-s]="p.status">{{ p.status | statusLabel }}</span>
+                </div>
+
+                <div class="prop-body">
+                  <div class="prop-head">
+                    <div>
+                      <div class="prop-tags">
+                        <span class="type-pill">{{ p.category_name }}</span>
+                        <span class="meta-item"><app-icon name="pin" [size]="13" /> {{ p.city_name }}</span>
+                        @if (p.coliving_allowed) { <span class="meta-item"><app-icon name="users" [size]="13" /> Coloc {{ p.max_roommates }} max</span> }
+                      </div>
+                      <h3><a [routerLink]="['/properties', p.id]">{{ p.title }}</a></h3>
+                    </div>
+                    <div class="prop-price"><b>{{ p.price | number: '1.0-0' }} DT</b><small>/mois</small></div>
+                  </div>
+
+                  <p class="prop-desc">{{ p.description || 'Aucune description fournie.' }}</p>
+
+                  
+
+                  @if (p.status === 'REJECTED' && p.rejection_reason) {
+                    <div class="reject-banner">
+                      <app-icon name="alert" [size]="15" />
+                      <span><b>Motif du rejet :</b> {{ p.rejection_reason }}</span>
+                    </div>
+                  }
+
+                  @if (rejectingId() === p.id) {
+                    <div class="reject-box">
+                      <p class="reject-title">Motif du rejet (envoyé au propriétaire) :</p>
+                      <div class="preset-chips">
+                        @for (preset of rejectPresets; track preset) {
+                          <button type="button" class="preset" (click)="rejectReason = preset">{{ preset }}</button>
+                        }
+                      </div>
+                      <textarea [(ngModel)]="rejectReason" rows="2" placeholder="Expliquez pourquoi cette annonce est rejetée…"></textarea>
+                      <div class="reject-actions">
+                        <button type="button" class="action danger-solid" [disabled]="busyProps().includes(p.id)" (click)="confirmReject(p)">
+                          <app-icon name="x" [size]="14" /> Confirmer le rejet
+                        </button>
+                        <button type="button" class="action ghost" (click)="rejectingId.set(null)">Annuler</button>
+                      </div>
+                    </div>
+                  } @else {
+                    <div class="prop-actions">
+                      @if (p.status !== 'RENTED') {
+                        @if (p.status !== 'AVAILABLE') {
+                          <button type="button" class="action primary" [disabled]="busyProps().includes(p.id)" (click)="validateProperty(p)">
+                            <app-icon name="check" [size]="15" /> Valider et publier
+                          </button>
+                        }
+                        @if (p.status !== 'REJECTED') {
+                          <button type="button" class="action danger" [disabled]="busyProps().includes(p.id)" (click)="openReject(p)">
+                            <app-icon name="x" [size]="15" /> Rejeter
+                          </button>
+                        }
+                        @if (p.status === 'AVAILABLE') {
+                          <button type="button" class="action warn" [disabled]="busyProps().includes(p.id)" (click)="suspendProperty(p)">
+                            <app-icon name="pause" [size]="15" /> Suspendre
+                          </button>
+                        }
+                      }
+                      <a class="action ghost push-right" [routerLink]="['/properties', p.id]">
+                        <app-icon name="external" [size]="14" /> Voir la fiche
+                      </a>
+                    </div>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <div class="empty-state">
+                <span class="empty-ic"><app-icon name="building" [size]="28" /></span>
+                <h3>Aucune annonce dans cette catégorie</h3>
+                <p>{{ propStatus() === 'PENDING' ? 'Toutes les annonces en attente ont été traitées.' : 'Aucune annonce ne correspond à vos filtres.' }}</p>
+                @if (propStatus() !== '') {
+                  <button type="button" class="action primary" style="margin-top:.8rem" (click)="setPropFilter('')">Voir toutes les annonces</button>
+                }
+              </div>
+            }
+          </div>
+
+          @if (properties(); as pg) {
+            <app-pagination [page]="pg.page" [total]="pg.total" [size]="pg.size" (pageChange)="goPropPage($event)" />
+          }
+        </section>
+      }
+
+      <!-- ==================== US-56 & US-57 : COMPTES INSCRITS ==================== -->
+      @if (section() === 'users') {
+        <section class="panel">
+          <div class="toolbar">
+            <div class="filters-stack">
+              <div class="chips" role="group" aria-label="Filtrer par statut">
+                <button type="button" class="chip" [class.on]="userStatus() === ''" (click)="setUserStatusFilter('')">Tous statuts</button>
+                <button type="button" class="chip" [class.on]="userStatus() === 'ACTIVE'" (click)="setUserStatusFilter('ACTIVE')">Actifs</button>
+                <button type="button" class="chip" [class.on]="userStatus() === 'SUSPENDED'" (click)="setUserStatusFilter('SUSPENDED')">Suspendus</button>
+                <button type="button" class="chip" [class.on]="userStatus() === 'BANNED'" (click)="setUserStatusFilter('BANNED')">Bannis</button>
+                <button type="button" class="chip" [class.on]="userStatus() === 'PENDING'" (click)="setUserStatusFilter('PENDING')">En attente</button>
+              </div>
+              <div class="chips" role="group" aria-label="Filtrer par rôle">
+                <button type="button" class="chip" [class.on]="userRole() === ''" (click)="setUserRoleFilter('')">Tous rôles</button>
+                <button type="button" class="chip" [class.on]="userRole() === 'SEEKER'" (click)="setUserRoleFilter('SEEKER')">Chercheurs</button>
+                <button type="button" class="chip" [class.on]="userRole() === 'OWNER'" (click)="setUserRoleFilter('OWNER')">Propriétaires</button>
+                <button type="button" class="chip" [class.on]="userRole() === 'ADMIN'" (click)="setUserRoleFilter('ADMIN')">Admins</button>
+              </div>
+            </div>
+
+            <div class="search-bar">
+              <app-icon name="search" [size]="16" />
+              <input [(ngModel)]="userQuery" placeholder="Nom, prénom ou e-mail…" (keyup.enter)="userPage.set(1); loadUsers()" />
+              <button type="button" class="btn-search" (click)="userPage.set(1); loadUsers()" [disabled]="loading()">Rechercher</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Membre</th>
+                  <th>Rôles</th>
+                  <th>Inscription</th>
+                  <th>Dernière connexion</th>
+                  <th>Statut</th>
+                  <th class="right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of users()?.items ?? []; track u.id) {
+                  <tr>
+                    <td>
+                      <div class="tbl-user">
+                        <span class="avatar" [attr.data-status]="u.status">{{ displayName(u).charAt(0).toUpperCase() }}</span>
+                        <div>
+                          <div class="user-name">{{ displayName(u) }}</div>
+                          <div class="user-mail">{{ u.email }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="roles-wrap">
+                        @for (r of u.roles; track r) {
+                          <span class="role-badge" [attr.data-r]="r">{{ roleLabel(r) }}</span>
+                        }
+                      </div>
+                    </td>
+                    <td class="muted">{{ u.created_at ? (u.created_at | date: 'dd/MM/yyyy') : '—' }}</td>
+                    <td class="muted">{{ u.last_login_at ? (u.last_login_at | date: 'dd/MM/yyyy HH:mm') : 'Jamais' }}</td>
+                    <td><span class="tag" [attr.data-status]="u.status">{{ u.status | statusLabel }}</span></td>
+                    <td class="right">
+                      <div class="user-actions">
+                        @if (isAdminAccount(u)) {
+                          <span class="admin-protected"><app-icon name="shield" [size]="14" /> Protégé</span>
+                        } @else if (confirmBanId() === u.id) {
+                          <span class="confirm-txt">Bannir ?</span>
+                          <button type="button" class="action danger-solid sm" [disabled]="busyUsers().includes(u.id)" (click)="setStatus(u, 'BANNED')">Confirmer</button>
+                          <button type="button" class="action ghost sm" (click)="confirmBanId.set(null)">Annuler</button>
+                        } @else {
+                          @if (u.status !== 'ACTIVE') {
+                            <button type="button" class="action primary sm" [disabled]="busyUsers().includes(u.id)" (click)="setStatus(u, 'ACTIVE')">
+                              <app-icon name="check" [size]="14" /> Réactiver
+                            </button>
+                          }
+                          @if (u.status === 'ACTIVE') {
+                            <button type="button" class="action warn sm" [disabled]="busyUsers().includes(u.id)" (click)="setStatus(u, 'SUSPENDED')">
+                              <app-icon name="pause" [size]="14" /> Suspendre
+                            </button>
+                          }
+                          @if (u.status !== 'BANNED') {
+                            <button type="button" class="action danger sm" [disabled]="busyUsers().includes(u.id)" (click)="confirmBanId.set(u.id)">
+                              <app-icon name="x" [size]="14" /> Bannir
+                            </button>
+                          }
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state">
+                        <span class="empty-ic"><app-icon name="users" [size]="28" /></span>
+                        <h3>Aucun compte trouvé</h3>
+                        <p>Ajustez votre recherche ou vos filtres pour afficher les membres inscrits.</p>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (users(); as up) {
+            <app-pagination [page]="up.page" [total]="up.total" [size]="up.size" (pageChange)="goUserPage($event)" />
+          }
+        </section>
+      }
+    </main>
+  </div>
+</div>

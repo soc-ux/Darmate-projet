@@ -1,0 +1,112 @@
+<!-- <h1>Demandes de location</h1>
+<div class="row"><button [class.alt]="box() !== 'sent'" (click)="setBox('sent')">Envoyées</button><button [class.alt]="box() !== 'received'" (click)="setBox('received')">Reçues</button></div>
+@for (r of items(); track r.id) {
+  <div class="card item"><b><a [routerLink]="['/properties', r.property?.id]">{{ r.property?.title ?? 'Demande n°' + r.id }}</a></b> <span class="tag">{{ r.status | statusLabel }}</span>
+    <p>{{ r.message }}</p>
+    <div class="row">
+      @if (box() === 'received' && r.status === 'PENDING') { <button (click)="setStatus(r, 'ACCEPTED')">Accepter</button><button class="alt" (click)="setStatus(r, 'REJECTED')">Refuser</button> }
+      @if (box() === 'sent' && r.status === 'ACCEPTED') { <button (click)="confirm(r)">Confirmer la location</button> }
+      @if (box() === 'sent' && r.status === 'PENDING') { <button class="alt" (click)="setStatus(r, 'CANCELLED')">Annuler</button> }
+    </div></div>
+} @empty { <p>Aucune demande pour le moment.</p> } -->
+
+<div class="wrap">
+  <header class="top">
+    <span class="deco" aria-hidden="true"><app-icon name="key" [size]="200" /></span>
+    <div class="intro">
+      <p class="eyebrow"><span class="bubble"><app-icon name="file" [size]="15" /></span> Suivi</p>
+      <h1>Demandes de location</h1>
+      <h1>{{ heading() }}</h1>
+<p class="sub">{{ box() === 'sent' ? 'Suivez l’avancement de vos demandes.' : 'Répondez aux demandes reçues pour vos annonces.' }}</p>
+      @if (items().length) {
+      <div class="stats">
+        <span><app-icon name="file" [size]="15" /> <b>{{ items().length }}</b> demande{{ items().length > 1 ? 's' : ''
+          }}</span>
+        <span><app-icon name="clock" [size]="15" /> <b>{{ pending() }}</b> en attente</span>
+        <span><app-icon name="check" [size]="15" /> <b>{{ accepted() }}</b> acceptée{{ accepted() > 1 ? 's' : ''
+          }}</span>
+      </div>
+      }
+    </div>
+    @if (both()) {
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" [class.on]="box() === 'sent'" [attr.aria-selected]="box() === 'sent'"
+        (click)="setBox('sent')"><app-icon name="send" [size]="16" /> Envoyées</button>
+      <button type="button" role="tab" [class.on]="box() === 'received'" [attr.aria-selected]="box() === 'received'"
+        (click)="setBox('received')"><app-icon name="message" [size]="16" /> Reçues</button>
+    </div>
+    }
+  </header>
+
+  @if (loading()) {
+  <div class="list">@for (s of skeletons; track s) { <div class="sk"></div> }</div>
+  } @else if (items().length) {
+  @if (counts().length > 1) {
+  <div class="chips" role="group" aria-label="Filtrer par statut">
+    <button type="button" class="chip" [class.on]="!filter()" (click)="filter.set('')">Toutes</button>
+    @for (c of counts(); track c[0]) { <button type="button" class="chip" [class.on]="filter() === c[0]"
+      (click)="filter.set(c[0])">{{ c[0] | statusLabel }} <small>{{ c[1] }}</small></button> }
+  </div>
+  }
+  <div class="list">
+    @for (r of visible(); track r.id; let i = $index) {
+    <article class="card" [style.--i]="i">
+      <div class="media">
+        @if (r.property; as pr) {
+        <a class="photo" [routerLink]="['/properties', pr.id]" [attr.aria-label]="'Voir ' + pr.title">
+          @if (cover(r); as src) { <img [src]="src" alt="" loading="lazy" decoding="async"> } @else { <span
+            class="ph"><app-icon name="home" [size]="36" /></span> }
+        </a>
+        } @else { <span class="ph"><app-icon name="home" [size]="36" /></span> }
+      </div>
+      <div class="body">
+        <div class="row1">
+          <span class="st" [attr.data-s]="r.status">{{ r.status | statusLabel }}</span>
+          @if (r.group_id) { <span class="grp"><app-icon name="users" [size]="13" /> En groupe</span> }
+          <small class="ref">Demande n°{{ r.id }}</small>
+        </div>
+        @if (r.property; as pr) {
+        <a [routerLink]="['/properties', pr.id]">
+          <h3>{{ pr.title }}</h3>
+        </a>
+        <p class="meta">
+          @if (pr.city_name) { <span><app-icon name="pin" [size]="14" /> {{ pr.city_name }}</span> }
+          <span><app-icon name="tag" [size]="14" /> {{ pr.price | number: '1.0-0' }} DT / mois</span>
+        </p>
+        } @else { <h3>Demande n°{{ r.id }}</h3> }
+        @if (r.message) { <blockquote>{{ r.message }}</blockquote> }
+        <div class="actions">
+          @if (box() === 'received' && r.status === 'PENDING') {
+          <button type="button" class="ok" [disabled]="busy().includes(r.id)"
+            (click)="setStatus(r, 'ACCEPTED', 'Demande acceptée.')"><app-icon name="check" [size]="16" />
+            Accepter</button>
+          <button type="button" class="no" [disabled]="busy().includes(r.id)"
+            (click)="setStatus(r, 'REJECTED', 'Demande refusée.')"><app-icon name="x" [size]="16" /> Refuser</button>
+          }
+          @if (box() === 'sent' && r.status === 'ACCEPTED') {
+          <button type="button" class="ok" [disabled]="busy().includes(r.id)" (click)="confirm(r)"><app-icon name="key"
+              [size]="16" /> Confirmer la location</button>
+          }
+          @if (box() === 'sent' && r.status === 'PENDING') {
+          <button type="button" class="no" [disabled]="busy().includes(r.id)"
+            (click)="setStatus(r, 'CANCELLED', 'Demande annulée.')">Annuler la demande</button>
+          }
+        </div>
+      </div>
+    </article>
+    } @empty { <div class="none">
+      <p>Aucune demande avec ce statut.</p><button type="button" class="chip on" (click)="filter.set('')">Voir toutes
+        les demandes</button>
+    </div> }
+  </div>
+  } @else {
+  <div class="empty">
+    <span class="orb"><span class="ring"></span><span class="ring r2"></span><app-icon name="file" [size]="30" /></span>
+    <h2>{{ box() === 'sent' ? 'Aucune demande envoyée' : 'Aucune demande reçue' }}</h2>
+    <p>{{ box() === 'sent' ? 'Trouvez un logement qui vous plaît et envoyez votre première demande.' : 'Les demandes de
+      location pour vos annonces apparaîtront ici.' }}</p>
+    @if (box() === 'sent') { <a class="solid" routerLink="/properties">Parcourir les logements <app-icon name="right"
+        [size]="16" /></a> }
+  </div>
+  }
+</div>

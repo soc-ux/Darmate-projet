@@ -1,0 +1,76 @@
+<!-- <h1>Mes favoris</h1>
+<div class="grid">@for (p of items(); track p.id) { <app-property-card [property]="p" (favToggle)="remove($event)" /> } @empty { <p>Aucun favori. Parcourez les logements pour en ajouter.</p> }</div> -->
+
+<div class="wrap">
+  <header class="top">
+    <span class="deco" aria-hidden="true"><app-icon name="heart" [size]="210" /></span>
+    <div class="intro">
+      <p class="eyebrow"><span class="bubble"><app-icon name="heart" [size]="15" [filled]="true" /></span> Ma sélection</p>
+      <h1>Mes favoris</h1>
+      <p class="sub">
+        @if (loading()) { Chargement de votre sélection… }
+        @else if (items().length) { Vos coups de cœur, toujours à portée de clic. }
+        @else { Gardez ici les logements qui vous plaisent. }
+      </p>
+      @if (items().length) {
+        <div class="stats">
+          <span><app-icon name="heart" [size]="15" [filled]="true" /> <b>{{ items().length }}</b> logement{{ items().length > 1 ? 's' : '' }}</span>
+          <span><app-icon name="pin" [size]="15" /> <b>{{ cities().length }}</b> ville{{ cities().length > 1 ? 's' : '' }}</span>
+          <span><app-icon name="tag" [size]="15" /> dès <b>{{ cheapest() | number: '1.0-0' }} DT</b></span>
+        </div>
+      }
+    </div>
+    <a class="outline" routerLink="/properties"><app-icon name="search" [size]="16" /> Explorer les logements</a>
+  </header>
+
+  @if (loading()) {
+    <div class="grid">@for (s of skeletons; track s) { <div class="sk"></div> }</div>
+  } @else if (items().length) {
+    <div class="tools">
+      <div class="chips" role="group" aria-label="Filtrer par ville">
+        <button type="button" class="chip" [class.on]="!city()" (click)="city.set('')">Toutes</button>
+        @for (c of cities(); track c) { <button type="button" class="chip" [class.on]="city() === c" (click)="city.set(c)"><app-icon name="pin" [size]="13" /> {{ c }}</button> }
+      </div>
+      <label class="sort">Trier par
+        <select (change)="onSort($event)"><option value="default">Par défaut</option><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option></select></label>
+    </div>
+
+    <div class="grid">
+      @for (p of visible(); track p.id; let i = $index) {
+        <article class="card" [class.leaving]="leaving().includes(p.id)" [style.--i]="i">
+          <div class="media">
+            <a class="photo" [routerLink]="['/properties', p.id]" [attr.aria-label]="'Voir ' + p.title">
+              @if (cover(p); as src) { <img [src]="src" alt="" loading="lazy" decoding="async"> } @else { <span class="ph"><app-icon name="home" [size]="40" /></span> }
+              <span class="peek">Voir le détail <app-icon name="right" [size]="15" /></span>
+            </a>
+            @if (p.coliving) { <span class="badge"><app-icon name="users" [size]="13" /> Colocation</span> }
+            <span class="price">{{ p.price | number: '1.0-0' }} DT<small>/mois</small></span>
+            <button type="button" class="heart" (click)="remove(p, $event)" [attr.aria-label]="'Retirer ' + p.title + ' des favoris'" title="Retirer des favoris"><app-icon name="heart" [size]="18" [filled]="true" /></button>
+          </div>
+          <div class="body">
+            <p class="meta">
+              @if (p.category_name) { <span class="type">{{ p.category_name }}</span> }
+              @if (p.city_name) { <span class="loc"><app-icon name="pin" [size]="14" /> {{ p.city_name }}</span> }
+            </p>
+            <a [routerLink]="['/properties', p.id]"><h3>{{ p.title }}</h3></a>
+            @if (p.rooms || p.surface_m2) {
+              <ul class="facts">
+                @if (p.rooms) { <li><app-icon name="bed" [size]="16" /> {{ p.rooms }} pièce{{ p.rooms > 1 ? 's' : '' }}</li> }
+                @if (p.surface_m2) { <li><app-icon name="area" [size]="16" /> {{ p.surface_m2 }} m²</li> }
+              </ul>
+            }
+          </div>
+        </article>
+      } @empty {
+        <div class="none"><p>Aucun favori dans cette ville.</p><button type="button" class="chip on" (click)="city.set('')">Voir tous les favoris</button></div>
+      }
+    </div>
+  } @else {
+    <div class="empty">
+      <span class="orb"><span class="ring"></span><span class="ring r2"></span><app-icon name="heart" [size]="32" [filled]="true" /></span>
+      <h2>Aucun favori pour le moment</h2>
+      <p>Appuyez sur le cœur d’une annonce pour la retrouver ici facilement.</p>
+      <a class="solid" routerLink="/properties">Parcourir les logements <app-icon name="right" [size]="16" /></a>
+    </div>
+  }
+</div>

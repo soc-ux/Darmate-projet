@@ -1,0 +1,9 @@
+<!-- <app-header />
+<main class="container">
+    <router-outlet />
+</main><app-footer />
+<app-toast /> -->
+@if (!adminArea()) { <app-header /> }
+<main [class.container]="!adminArea()"><router-outlet /></main>
+@if (!adminArea()) { <app-footer /> }
+<app-toast />

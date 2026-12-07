@@ -1,0 +1,36 @@
+<footer>
+  <div class="in">
+    <!-- Colonne 1 : Brand -->
+    <div class="about">
+      <span class="brand">
+        <span class="logo"><app-icon name="home" [size]="16" /></span>Dar<b>Mate</b>
+      </span>
+      <p>Louez, partagez, habitez mieux. La plateforme qui rapproche les étudiants, les colocataires et les propriétaires de confiance.</p>
+    </div>
+    
+    <!-- Colonne 2 -->
+    <div class="footer-links">
+      <h4>Explorer</h4>
+       <a href="#logements" (click)="scrollToSection($event, 'logements')">Tous les logements</a>
+      <a routerLink="/auth/register">Publier une annonce</a>
+      <a href="#about" (click)="scrollToSection($event, 'about')">À propos</a>
+      <a href="#contact" (click)="scrollToSection($event, 'contact')">Contact</a>
+    </div>
+    
+    <!-- Colonne 3 -->
+    <div class="footer-links">
+      <h4>Mon espace</h4>
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/rental-requests">Mes demandes</a>
+        <a routerLink="/messages">Messages</a>
+      } @else {
+        <a routerLink="/auth/login">Se connecter</a>
+        <a routerLink="/auth/register">Créer un compte</a>
+      }
+    </div>
+  </div>
+
+  <div class="bottom">
+    <p class="copy">© {{ year }} DarMate · Fait avec ❤️ en Tunisie</p>
+  </div>
+</footer>

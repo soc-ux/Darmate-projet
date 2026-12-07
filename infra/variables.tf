@@ -1,0 +1,48 @@
+variable "aws_region" {
+  description = "Region AWS imposee pour le projet"
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "project_name" {
+  description = "Prefixe du projet"
+  type        = string
+  default     = "darmate"
+}
+
+variable "vpc_cidr" {
+  description = "Plage CIDR du VPC"
+  type        = string
+  default     = "10.0.0.0/16"
+}
+
+variable "db_password" {
+  description = "Mot de passe administrateur RDS MySQL (ne jamais le coder en dur)"
+  type        = string
+  sensitive   = true # Terraform masque cette valeur dans tous les outputs et logs
+}
+
+variable "jwt_secret_key" {
+  description = "Cle secrete JWT pour l'API FastAPI (laisser vide pour generation automatique)"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "alert_email" {
+  description = "Email de l'administrateur pour recevoir les alarmes CloudWatch via SNS (optionnel)"
+  type        = string
+  default     = ""
+}
+
+variable "ses_sender_email" {
+  description = "Email expediteur verifie dans Amazon SES (optionnel)"
+  type        = string
+  default     = ""
+}
+
+variable "repo_url" {
+  description = "URL du depot Git de l'application DarMate"
+  type        = string
+  default     = "https://github.com/amalromdhane/DarMate.git"
+}

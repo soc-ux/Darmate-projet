@@ -1,0 +1,159 @@
+<!-- <header class="bar">
+  <a class="brand" routerLink="/" (click)="open.set(false)">
+    <span class="logo"><app-icon name="home" [size]="18" /></span>Dar<b>Mate</b>
+  </a>
+
+  <button type="button" class="burger" [class.x]="open()" (click)="open.set(!open())" aria-label="Menu" [attr.aria-expanded]="open()">
+    <span></span><span></span><span></span>
+  </button>
+
+  <nav [class.show]="open()" (click)="open.set(false)">
+    <a href="#logements" (click)="scrollToSection($event, 'logements')">Acceuil</a>
+
+
+     @if (auth.isLoggedIn()) {
+      @if (auth.isSeeker()) {
+
+    
+
+      <a routerLink="/favorites" routerLinkActive="on" (click)="closeAll()">
+        Favoris
+      </a>
+
+      <a routerLink="/rental-requests" routerLinkActive="on" (click)="closeAll()">
+        Mes demandes
+      </a>
+      <a routerLink="/roommates" routerLinkActive="on" (click)="closeAll()">Colocataires</a>
+      }
+    
+       @if (auth.isOwner()) {
+      <a routerLink="/properties/new" routerLinkActive="on" (click)="closeAll()">
+        Publier
+      </a>
+
+      <a routerLink="/properties/mine" routerLinkActive="on" (click)="closeAll()">
+        Mes annonces
+      </a>
+
+      <a routerLink="/rental-requests" routerLinkActive="on" (click)="closeAll()">
+        Demandes reçues
+      </a>
+      }
+
+      
+     @if (auth.isSeeker() || auth.isOwner()) {
+       <a routerLink="/messages" routerLinkActive="on" (click)="closeAll()">
+          Messages
+       </a>
+
+       <a
+  routerLink="/notifications"
+  routerLinkActive="on"
+  class="notification-link"
+  aria-label="Notifications"
+  title="Notifications"
+  (click)="closeAll()">
+  <span aria-hidden="true">&#128276;</span>
+</a>
+
+}
+
+
+      @if (auth.isAdmin()) {
+      <a routerLink="/admin" routerLinkActive="on" (click)="closeAll()">
+        Administration
+      </a>
+      }
+      
+      <div class="user-menu">
+        <button type="button" class="user-btn" (click)="toggleUserMenu()">
+          Mon compte
+        </button>
+
+        @if (userMenuOpen()) {
+        <div class="dropdown">
+          <a routerLink="/profile" (click)="closeAll()">
+            Mon profil
+          </a>
+
+          <button type="button" class="danger" (click)="auth.logout()">
+  Se déconnecter
+</button>
+        </div>
+        }
+      </div>
+      <button type="button" class="out" (click)="auth.logout()">Déconnexion</button>
+    } @else {
+      
+      <a href="#about" (click)="scrollToSection($event, 'about')">À propos</a>
+      <a href="#contact" (click)="scrollToSection($event, 'contact')">Contact</a>
+      <a routerLink="/auth/login" routerLinkActive="on">Se connecter</a>
+      <a class="cta" routerLink="/auth/register">Créer un compte</a>
+    }
+  </nav>
+</header>   -->
+
+<header class="bar">
+  <a class="brand" routerLink="/" (click)="closeAll()">
+    <span class="logo"><app-icon name="home" [size]="18" /></span>Dar<b>Mate</b>
+  </a>
+
+  <button type="button" class="burger" [class.x]="open()" (click)="open.set(!open())" aria-label="Menu" [attr.aria-expanded]="open()">
+    <span></span><span></span><span></span>
+  </button>
+
+  <div class="panel" [class.show]="open()">
+    <nav class="links">
+      <a routerLink="/" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }" (click)="closeAll()">Accueil</a>
+      <!-- <a routerLink="/properties" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }" (click)="closeAll()">Logements</a> -->
+
+      @if (auth.isLoggedIn()) {
+        @if (auth.isSeeker()) {
+          <a routerLink="/favorites" routerLinkActive="on" (click)="closeAll()">Favoris</a>
+          <a routerLink="/roommates" routerLinkActive="on" (click)="closeAll()">Colocataires</a>
+        }
+        @if (auth.isSeeker() || auth.isOwner()) {
+          <a routerLink="/rental-requests" routerLinkActive="on" (click)="closeAll()">Demandes</a>
+          <a routerLink="/messages" routerLinkActive="on" (click)="closeAll()">Messages</a>
+        }
+        @if (auth.isOwner()) {
+          <a routerLink="/properties/mine" routerLinkActive="on" (click)="closeAll()">Mes annonces</a>
+        }
+        @if (auth.isAdmin()) {
+          <a routerLink="/admin" routerLinkActive="on" (click)="closeAll()">Administration</a>
+        }
+      } @else {
+      <a href="#about" (click)="scrollToSection($event, 'about')">À propos</a>
+      <a href="#contact" (click)="scrollToSection($event, 'contact')">Contact</a>
+      }
+    </nav>
+
+    <div class="actions">
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/notifications" routerLinkActive="on" class="notif" aria-label="Notifications" title="Notifications" (click)="closeAll()">
+          <app-icon name="bell" [size]="20" />
+          @if (unread() > 0) { <span class="count">{{ unread() > 9 ? '9+' : unread() }}</span> }
+        </a>
+        @if (auth.isOwner()) { <a class="cta" routerLink="/properties/new" (click)="closeAll()">Publier</a> }
+
+        <div class="user">
+          <button type="button" class="user-btn" (click)="toggleUserMenu()" aria-haspopup="menu" [attr.aria-expanded]="userMenuOpen()">
+            <span class="avatar">{{ initial() }}</span><span class="who">Mon compte</span>
+          </button>
+          @if (userMenuOpen()) {
+            <div class="dropdown" role="menu">
+              <p class="mail">{{ auth.user()?.email }}</p>
+              <a routerLink="/profile" role="menuitem" (click)="closeAll()">Mon profil</a>
+              @if (auth.isOwner()) { <a routerLink="/properties/mine" role="menuitem" (click)="closeAll()">Mes annonces</a> }
+              @if (auth.isAdmin()) { <a routerLink="/admin" role="menuitem" (click)="closeAll()">Administration</a> }
+              <button type="button" class="danger" role="menuitem" (click)="logout()">Se déconnecter</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <a routerLink="/auth/login" routerLinkActive="on" (click)="closeAll()">Se connecter</a>
+        <a class="cta" routerLink="/auth/register" (click)="closeAll()">Créer un compte</a>
+      }
+    </div>
+  </div>
+</header>

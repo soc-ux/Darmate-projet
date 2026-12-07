@@ -1,0 +1,101 @@
+footer {
+  /* 🎨 Le dégradé exact de l'image : Vert sarcelle vers Bleu Océan */
+  background: linear-gradient(135deg, #217a6f 0%, #2d6e99 100%);
+  color: #ffffff;
+  padding: 80px 24px 32px;
+  border-top: none; /* On retire la bordure pour un effet plus propre */
+  position: relative;
+}
+
+/* Optionnel : un effet de lumière subtil en haut du footer pour le faire "briller" */
+footer::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+}
+
+.in {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 64px;
+  padding-bottom: 64px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15); /* Ligne de séparation plus lumineuse */
+}
+
+/* --- Brand --- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: #fff;
+  margin-bottom: 20px;
+  text-decoration: none;
+}
+.brand .logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.15); /* Fond semi-transparent pour le logo */
+  color: #fff;
+}
+.brand b { font-weight: 800; }
+
+.about p {
+  color: rgba(255, 255, 255, 0.85); /* Texte très clair mais lisible */
+  line-height: 1.7;
+  font-size: 15px;
+  max-width: 320px;
+  margin: 0;
+}
+
+/* --- Liens --- */
+.footer-links h4 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.6); /* Un peu plus discret */
+  margin: 0 0 24px;
+  font-weight: 600;
+}
+.footer-links a {
+  display: block;
+  color: rgba(255, 255, 255, 0.9);
+  text-decoration: none;
+  font-size: 15px;
+  margin-bottom: 14px;
+  transition: color 0.2s, transform 0.2s;
+}
+.footer-links a:hover {
+  color: #ffffff;
+  transform: translateX(4px); /* Petit effet de glissement au survol */
+}
+
+/* --- Bottom --- */
+.bottom {
+  max-width: 1200px;
+  margin: 32px auto 0;
+  text-align: center;
+}
+.copy {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .in {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    padding-bottom: 40px;
+  }
+  .about p { max-width: 100%; }
+}

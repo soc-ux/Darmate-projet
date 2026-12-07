@@ -1,0 +1,209 @@
+<!-- HERO SECTION -->
+<section class="hero">
+  <div class="hero-image-wrapper">
+    <img
+      src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80"
+      alt="Étudiants dans un appartement moderne" class="hero-bg-img" />
+    <div class="hero-overlay"></div>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-top">
+
+      <h1>Trouvez votre logement<br>étudiant idéal</h1>
+      <p class="lead">Chambres, studios et colocations vérifiés.<br>Connectez-vous directement avec les propriétaires de
+        confiance, sans frais cachés.</p>
+
+      <div class="hero-actions">
+        <a routerLink="/properties" class="btn-primary">Chercher un logement <app-icon name="right" [size]="16" /></a>
+        <button class="btn-text"><span class="play-icon">▶</span> Comment ça marche</button>
+      </div>
+    </div>
+
+    <!-- Floating Search Bar -->
+    <!-- Floating Search Bar -->
+<form #sf class="floating-search" (submit)="search($event)">
+  <div class="search-seg">
+    <app-icon name="pin" [size]="20" />
+    <div class="input-wrap">
+      <span>Ville / Université</span>
+      <select name="city" (change)="city = $any($event.target).value">
+        <option value="">Toutes les villes</option>
+        @for (c of cities(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+      </select>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="search-seg">
+    <app-icon name="home" [size]="20" />
+    <div class="input-wrap">
+      <span>Type de logement</span>
+      <select name="cat" (change)="cat = $any($event.target).value">
+        <option value="">Chambre, Studio, Coloc...</option>
+        @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+      </select>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="search-seg">
+    <app-icon name="sliders" [size]="20" />
+    <div class="input-wrap">
+      <span>Budget max / mois</span>
+      <input type="number" name="budget" min="0" step="10" inputmode="numeric" placeholder="Ex. : 400 DT"
+             aria-label="Budget maximum par mois" (input)="budget = $any($event.target).value">
+    </div>
+  </div>
+  <button type="submit" class="btn-search" aria-label="Rechercher">
+    <app-icon name="search" [size]="20" /> Rechercher
+  </button>
+</form>
+  </div>
+</section>
+
+<!-- ABOUT SECTION -->
+<section class="about-section" id="about">
+  <div class="about-grid">
+    <div class="about-image">
+      <img
+        src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+        alt="Colocation étudiante" />
+      <div class="image-blob"></div>
+    </div>
+
+    <div class="about-content">
+      <h2>La location étudiante<br>réinventée.</h2>
+      <p class="about-desc">
+        Fini les arnaques et les recherches interminables. DarMate met en relation directe les étudiants
+        à la recherche d'un chez-soi et les propriétaires de confiance. Que vous cherchiez une chambre
+        seul(e) ou une colocation à partager, trouvez le logement qui correspond à votre mode de vie et à votre budget.
+      </p>
+
+      <div class="about-features">
+        <div class="feat-item">
+          <span class="feat-ic"><app-icon name="shield" [size]="20" /></span>
+          <div>
+            <strong>Propriétaires vérifiés</strong>
+            <p>Des annonces contrôlées pour une sécurité totale.</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <span class="feat-ic"><app-icon name="users" [size]="20" /></span>
+          <div>
+            <strong>Idéal pour la colocation</strong>
+            <p>Trouvez des colocataires partageant vos valeurs.</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <span class="feat-ic"><app-icon name="key" [size]="20" /></span>
+          <div>
+            <strong>Zéro frais d'agence</strong>
+            <p>Contactez directement le propriétaire, sans intermédiaire.</p>
+          </div>
+        </div>
+      </div>
+
+      <a routerLink="/auth/register" class="btn-secondary">Découvrir nos logements <app-icon name="right"
+          [size]="16" /></a>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED PROPERTIES SECTION -->
+@if (featured().length || filtered() || searching()) {
+  <section class="featured-section" id="logements">
+    <div class="section-header">
+      <div>
+        <h2>{{ filtered() ? total() + ' logement(s) trouvé(s)' : 'Disponibles dès maintenant' }}</h2>
+        <p>{{ filtered() ? 'Les annonces qui correspondent à vos critères.' : 'Les dernières annonces ajoutées par nos propriétaires.' }}</p>
+      </div>
+      @if (filtered()) { <button type="button" class="reset-btn" (click)="reset(sf)"><app-icon name="reset" [size]="16" /> Effacer la recherche</button> }
+    </div>
+
+    @if (searching()) {
+      <div class="property-grid">@for (s of [1, 2, 3]; track s) { <div class="sk"></div> }</div>
+    } @else {
+      <div class="property-grid">
+        @for (p of featured(); track p.id) { <app-property-card [property]="p" (favToggle)="toggleFav($event)" /> }
+      </div>
+      @if (!featured().length) {
+        <div class="empty-res"><app-icon name="search" [size]="36" /><h3>Aucun logement ne correspond</h3><p>Essayez une autre ville, un autre type ou un budget plus élevé.</p></div>
+      }
+      @if (filtered() && total() > featured().length) {
+        <div class="more-wrap"><a class="btn-secondary" routerLink="/properties" [queryParams]="allParams()">Voir les {{ total() }} résultats <app-icon name="right" [size]="16" /></a></div>
+      }
+    }
+  </section>
+}
+
+<!-- CTA PROPRIÉTAIRE -->
+<section class="cta-owner">
+  <div class="cta-inner">
+    <div class="cta-text">
+      <h2>Vous êtes propriétaire ?</h2>
+      <p>Publiez votre chambre, studio ou appartement gratuitement et trouvez un locataire sérieux en quelques jours.
+        Rejoignez la communauté DarMate.</p>
+    </div>
+    <a [routerLink]="publishLink()" class="btn-primary" (click)="onPublish($event)">Publier une annonce <app-icon name="right" [size]="16" /></a>
+  </div>
+</section>
+
+<!-- CONTACT SECTION -->
+<section class="contact-section" id="contact">
+  <div class="contact-inner">
+    <!-- Côté gauche : Texte -->
+    <div class="contact-text">
+      <h2>Une question ?<br>Parlons-en.</h2>
+      <p>Notre équipe est là pour vous accompagner dans votre recherche de logement ou pour vous aider à publier votre
+        annonce.</p>
+
+      <div class="contact-methods">
+        <div class="method" style="display:flex;align-items:center;gap:.9rem;margin-bottom:1rem">
+          <span class="m-ic"
+            style="width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;background:#eef2ff;color:#0f766e">
+            <app-icon name="message" [size]="20" />
+          </span>
+          <div>
+            <span
+              style="display:block;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.7">E-mail</span>
+            <a href="mailto:contact@darmate.tn"
+              style="font-weight:600;text-decoration:none;color:inherit">contact&#64;darmate.tn</a>
+          </div>
+        </div>
+        <div class="method" style="display:flex;align-items:center;gap:.9rem">
+          <span class="m-ic"
+            style="width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;background:#eef2ff;color:#0f766e">
+            <app-icon name="key" [size]="20" />
+          </span>
+          <div>
+            <span
+              style="display:block;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.7">Téléphone</span>
+            <a href="tel:+21600000000" style="font-weight:600;text-decoration:none;color:inherit">+216 00 000 000</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Côté droit : Formulaire (Dans un bloc blanc flottant) -->
+    <div class="contact-form-box">
+      <h3>Envoyez-nous un message</h3>
+      <form (submit)="submitContact($event)">
+        <div class="input-group">
+          <input required placeholder="Votre nom complet" (input)="contact.name = $any($event.target).value" />
+          <input required type="email" placeholder="Adresse email"
+            (input)="contact.email = $any($event.target).value" />
+        </div>
+        <select class="form-select">
+          <option>Je suis étudiant(e)</option>
+          <option>Je suis propriétaire</option>
+          <option>Autre</option>
+        </select>
+        <textarea required rows="4" placeholder="Comment pouvons-nous vous aider ?"
+          (input)="contact.message = $any($event.target).value"></textarea>
+        <button type="submit" class="btn-primary">Envoyer le message</button>
+        @if (contactSent()) {
+        <p class="sent-msg"><app-icon name="check" [size]="16" /> Message envoyé avec succès.</p>
+        }
+      </form>
+    </div>
+  </div>
+</section>

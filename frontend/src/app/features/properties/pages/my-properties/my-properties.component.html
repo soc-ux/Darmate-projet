@@ -1,0 +1,287 @@
+<div class="wrap">
+  <header class="top">
+    <span class="deco" aria-hidden="true"><app-icon name="home" [size]="200" /></span>
+    <div class="intro">
+      <p class="eyebrow"><span class="bubble"><app-icon name="building" [size]="15" /></span> Espace propriétaire</p>
+      <h1>Mes annonces</h1>
+      <p class="sub">Gérez vos logements et suivez en temps réel les performances de vos annonces.</p>
+      @if (ownerStats()?.summary; as sm) {
+        <div class="stats">
+          <span><app-icon name="home" [size]="15" /> <b>{{ sm.total_properties }}</b> annonce{{ sm.total_properties > 1 ? 's' : '' }}</span>
+          <span><app-icon name="eye" [size]="15" /> <b>{{ sm.total_views }}</b> vue{{ sm.total_views > 1 ? 's' : '' }}</span>
+          <span><app-icon name="heart" [size]="15" /> <b>{{ sm.total_favorites }}</b> favori{{ sm.total_favorites > 1 ? 's' : '' }}</span>
+          <span><app-icon name="key" [size]="15" /> <b>{{ sm.total_rental_requests }}</b> demande{{ sm.total_rental_requests > 1 ? 's' : '' }}</span>
+        </div>
+      } @else if (data()?.total) {
+        <div class="stats">
+          <span><app-icon name="home" [size]="15" /> <b>{{ data()!.total }}</b> annonce{{ data()!.total > 1 ? 's' : '' }}</span>
+          <span><app-icon name="eye" [size]="15" /> <b>{{ online() }}</b> en ligne</span>
+          <span><app-icon name="pause" [size]="15" /> <b>{{ paused() }}</b> suspendue{{ paused() > 1 ? 's' : '' }}</span>
+        </div>
+      }
+    </div>
+    <div class="top-actions">
+      <div class="view-tabs" role="tablist" aria-label="Mode d'affichage">
+        <button type="button" role="tab" [class.on]="view() === 'list'" [attr.aria-selected]="view() === 'list'" (click)="view.set('list')">
+          <app-icon name="home" [size]="15" /> Annonces
+        </button>
+        <button type="button" role="tab" [class.on]="view() === 'stats'" [attr.aria-selected]="view() === 'stats'" (click)="view.set('stats')">
+          <app-icon name="chart" [size]="15" /> Statistiques
+        </button>
+      </div>
+      <a class="outline" routerLink="/properties/new"><app-icon name="plus" [size]="16" /> Nouvelle annonce</a>
+    </div>
+  </header>
+
+  @if (view() === 'stats') {
+    @if (statsLoading() && !ownerStats()) {
+      <div class="grid">@for (s of skeletons; track s) { <div class="sk"></div> }</div>
+    } @else { @if (ownerStats(); as st) {
+      @if (st.items.length) {
+        <section class="kpi-grid" aria-label="Résumé des performances">
+          <div class="kpi-card">
+            <span class="kpi-ic"><app-icon name="eye" [size]="20" /></span>
+            <div>
+              <div class="kpi-val">{{ st.summary.total_views }}</div>
+              <div class="kpi-lbl">Vues totales</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-ic rose"><app-icon name="heart" [size]="20" /></span>
+            <div>
+              <div class="kpi-val">{{ st.summary.total_favorites }}</div>
+              <div class="kpi-lbl">Ajouts en favoris</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-ic blue"><app-icon name="key" [size]="20" /></span>
+            <div>
+              <div class="kpi-val">{{ st.summary.total_rental_requests }}</div>
+              <div class="kpi-lbl">Demandes reçues @if (st.summary.pending_rental_requests) { <small>({{ st.summary.pending_rental_requests }} en attente)</small> }</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-ic amber"><app-icon name="calendar" [size]="20" /></span>
+            <div>
+              <div class="kpi-val">{{ st.summary.total_visits }}</div>
+              <div class="kpi-lbl">Visites demandées</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-ic"><app-icon name="building" [size]="20" /></span>
+            <div>
+              <div class="kpi-val">{{ online() }} / {{ st.summary.total_properties }}</div>
+              <div class="kpi-lbl">Annonces en ligne</div>
+            </div>
+          </div>
+        </section>
+
+        @if (statusBreakdown().length) {
+          <section class="panel-card">
+            <div class="panel-head">
+              <h2><app-icon name="sliders" [size]="18" /> Répartition par statut</h2>
+            </div>
+            <div class="status-pills">
+              @for (b of statusBreakdown(); track b.status) {
+                <span class="status-pill" [attr.data-s]="b.status">
+                  <span class="dot"></span>
+                  {{ b.status | statusLabel }}
+                  <b>{{ b.count }}</b>
+                </span>
+              }
+            </div>
+          </section>
+        }
+
+        <section class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2><app-icon name="chart" [size]="18" /> Comparatif par annonce</h2>
+              <p class="panel-sub">Comparez l’attractivité de vos biens selon l’indicateur choisi.</p>
+            </div>
+            <div class="metric-tabs" role="group" aria-label="Indicateur du graphique">
+              <button type="button" [class.on]="metric() === 'views'" (click)="metric.set('views')">Vues</button>
+              <button type="button" [class.on]="metric() === 'favorites'" (click)="metric.set('favorites')">Favoris</button>
+              <button type="button" [class.on]="metric() === 'rental_requests'" (click)="metric.set('rental_requests')">Demandes</button>
+              <button type="button" [class.on]="metric() === 'visits'" (click)="metric.set('visits')">Visites</button>
+            </div>
+          </div>
+
+          <div class="bars">
+            @for (item of statItems(); track item.id) {
+              <div class="bar-row">
+                <div class="bar-meta">
+                  <a [routerLink]="['/properties', item.id]">{{ item.title }}</a>
+                  <span class="st-mini" [attr.data-s]="item.status">{{ item.status | statusLabel }}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" [attr.data-m]="metric()" [style.width.%]="barPct(item)"></div>
+                </div>
+                <div class="bar-val"><b>{{ item[metric()] }}</b> <small>{{ metricLabel() }}</small></div>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-head">
+            <h2><app-icon name="file" [size]="18" /> Détail des performances</h2>
+          </div>
+          <div class="stat-table-wrap">
+            <table class="stat-table">
+              <thead>
+                <tr>
+                  <th>Annonce</th>
+                  <th>Statut</th>
+                  <th>Vues</th>
+                  <th>Favoris</th>
+                  <th>Demandes</th>
+                  <th>Visites</th>
+                  <th>Avis</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of st.items; track item.id) {
+                  <tr>
+                    <td>
+                      <div class="tbl-prop">
+                        @if (statCover(item.cover); as src) {
+                          <img [src]="src" alt="" />
+                        } @else {
+                          <span class="tbl-ph"><app-icon name="home" [size]="18" /></span>
+                        }
+                        <div>
+                          <a class="tbl-title" [routerLink]="['/properties', item.id]">{{ item.title }}</a>
+                          <small class="tbl-sub">{{ item.city_name }} · {{ item.price | number: '1.0-0' }} DT/mois</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td><span class="st-mini" [attr.data-s]="item.status">{{ item.status | statusLabel }}</span></td>
+                    <td><b>{{ item.views }}</b></td>
+                    <td><b>{{ item.favorites }}</b></td>
+                    <td>
+                      <b>{{ item.rental_requests }}</b>
+                      @if (item.pending_rental_requests) {
+                        <small class="pending-note">({{ item.pending_rental_requests }} en att.)</small>
+                      }
+                    </td>
+                    <td><b>{{ item.visits }}</b></td>
+                    <td>
+                      @if (item.reviews_count) {
+                        <span class="rating"><app-icon name="star" [size]="14" [filled]="true" /> {{ item.rating_avg }} <small>({{ item.reviews_count }})</small></span>
+                      } @else {
+                        <span class="muted">—</span>
+                      }
+                    </td>
+                    <td class="tbl-actions">
+                      <a class="tbl-link" [routerLink]="['/properties', item.id, 'edit']" title="Modifier"><app-icon name="edit" [size]="15" /></a>
+                      <a class="tbl-link" [routerLink]="['/properties', item.id]" title="Voir"><app-icon name="external" [size]="15" /></a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      } @else {
+        <div class="empty">
+          <span class="orb"><span class="ring"></span><span class="ring r2"></span><app-icon name="chart" [size]="32" /></span>
+          <h2>Aucune statistique disponible</h2>
+          <p>Publiez votre première annonce pour suivre vos vues, favoris et demandes de location.</p>
+          <a class="solid" routerLink="/properties/new">Publier une annonce <app-icon name="right" [size]="16" /></a>
+        </div>
+      }
+    } }
+  } @else {
+    @if (loading()) {
+      <div class="grid">@for (s of skeletons; track s) { <div class="sk"></div> }</div>
+    } @else if (items().length) {
+      @if (counts().length > 1) {
+        <div class="chips" role="group" aria-label="Filtrer par statut">
+          <button type="button" class="chip" [class.on]="!filter()" (click)="filter.set('')">Toutes</button>
+          @for (c of counts(); track c[0]) { <button type="button" class="chip" [class.on]="filter() === c[0]" (click)="filter.set(c[0])">{{ c[0] | statusLabel }} <small>{{ c[1] }}</small></button> }
+        </div>
+      }
+
+      <div class="grid">
+        @for (p of visible(); track p.id; let i = $index) {
+          <article class="card" [style.--i]="i">
+            <div class="media">
+              <a class="photo" [routerLink]="['/properties', p.id]" [attr.aria-label]="'Voir ' + p.title">
+                @if (cover(p); as src) { <img [src]="src" alt="" loading="lazy" decoding="async"> } @else { <span class="ph"><app-icon name="home" [size]="40" /></span> }
+              </a>
+              <span class="st" [attr.data-s]="p.status">{{ p.status | statusLabel }}</span>
+              @if (p.coliving) { <span class="badge"><app-icon name="users" [size]="13" /> Colocation</span> }
+              <span class="price">{{ p.price | number: '1.0-0' }} DT<small>/mois</small></span>
+            </div>
+
+            <div class="body">
+              <p class="meta">
+                @if (p.category_name) { <span class="type">{{ p.category_name }}</span> }
+                @if (p.city_name) { <span class="loc"><app-icon name="pin" [size]="14" /> {{ p.city_name }}</span> }
+              </p>
+              <a [routerLink]="['/properties', p.id]"><h3>{{ p.title }}</h3></a>
+              @if (p.rooms || p.surface_m2) {
+                <ul class="facts">
+                  @if (p.rooms) { <li><app-icon name="bed" [size]="16" /> {{ p.rooms }} pièce{{ p.rooms > 1 ? 's' : '' }}</li> }
+                  @if (p.surface_m2) { <li><app-icon name="area" [size]="16" /> {{ p.surface_m2 }} m²</li> }
+                </ul>
+              }
+
+              @if (statOf(p.id); as ps) {
+                <div class="mini-stats" aria-label="Statistiques de l'annonce">
+                  <span title="Vues"><app-icon name="eye" [size]="14" /> {{ ps.views }}</span>
+                  <span title="Favoris"><app-icon name="heart" [size]="14" /> {{ ps.favorites }}</span>
+                  <span title="Demandes de location"><app-icon name="key" [size]="14" /> {{ ps.rental_requests }}</span>
+                  <span title="Visites"><app-icon name="calendar" [size]="14" /> {{ ps.visits }}</span>
+                </div>
+                @if (p.status === 'REJECTED' && ps.rejection_reason) {
+                  <div class="reject-note">
+                    <app-icon name="alert" [size]="15" />
+                    <span><b>Motif du rejet :</b> {{ ps.rejection_reason }}</span>
+                  </div>
+                }
+              }
+
+              <div class="actions">
+                @if (confirming() === p.id) {
+                  <span class="ask">Supprimer cette annonce ?</span>
+                  <button type="button" class="danger" [disabled]="busy().includes(p.id)" (click)="remove(p)">Oui, supprimer</button>
+                  <button type="button" class="ghost" (click)="confirming.set(null)">Annuler</button>
+                } @else {
+                  <a class="edit" [routerLink]="['/properties', p.id, 'edit']"><app-icon name="edit" [size]="15" /> Modifier</a>
+                  @if (p.status !== 'RENTED') {
+                    <button type="button" class="ghost" [disabled]="busy().includes(p.id)" (click)="toggle(p)">
+                      @if (p.status === 'DRAFT' || p.status === 'REJECTED') {
+                        <app-icon name="send" [size]="15" /> Soumettre
+                      } @else if (p.status === 'PENDING') {
+                        <app-icon name="pause" [size]="15" /> Retirer
+                      } @else if (p.status === 'AVAILABLE') {
+                        <app-icon name="pause" [size]="15" /> Suspendre
+                      } @else {
+                        <app-icon name="eye" [size]="15" /> Mettre en ligne
+                      }
+                    </button>
+                  }
+                  <button type="button" class="trash" (click)="confirming.set(p.id)" [attr.aria-label]="'Supprimer ' + p.title" title="Supprimer"><app-icon name="trash" [size]="16" /></button>
+                }
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <div class="none"><p>Aucune annonce avec ce statut.</p><button type="button" class="chip on" (click)="filter.set('')">Voir toutes les annonces</button></div>
+        }
+      </div>
+
+      @if (data(); as d) { <app-pagination [page]="d.page" [total]="d.total" [size]="d.size" (pageChange)="go($event)" /> }
+    } @else {
+      <div class="empty">
+        <span class="orb"><span class="ring"></span><span class="ring r2"></span><app-icon name="home" [size]="32" /></span>
+        <h2>Vous n’avez pas encore d’annonce</h2>
+        <p>Publiez votre premier logement pour recevoir des demandes de location.</p>
+        <a class="solid" routerLink="/properties/new">Publier une annonce <app-icon name="right" [size]="16" /></a>
+      </div>
+    }
+  }
+</div>

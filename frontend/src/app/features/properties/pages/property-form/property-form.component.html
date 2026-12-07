@@ -1,0 +1,159 @@
+
+<div class="form-container">
+  <h1>{{ id() ? 'Modifier l’annonce' : 'Publier une annonce' }}</h1>
+  <p class="subtitle">Remplissez les informations ci-dessous pour {{ id() ? 'mettre à jour' : 'créer' }} votre annonce.</p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    
+    <!-- SECTION 1 : Informations générales -->
+    <fieldset class="form-section">
+      <legend>Informations générales</legend>
+      
+      <div class="form-group">
+        <label for="title">Titre de l'annonce *</label>
+        <input id="title" formControlName="title" placeholder="Ex: Bel appartement lumineux au centre-ville">
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <span class="error-msg">Le titre est obligatoire.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description *</label>
+        <textarea id="description" formControlName="description" rows="4" placeholder="Décrivez votre logement, ses atouts, le quartier..."></textarea>
+        @if (form.controls.description.touched && form.controls.description.invalid) {
+          <span class="error-msg">La description est obligatoire.</span>
+        }
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="price">Loyer mensuel :</label>
+          <input id="price" formControlName="price" type="number" placeholder="Ex: 750">
+          @if (form.controls.price.touched && form.controls.price.invalid) {
+            <span class="error-msg">Le prix doit être supérieur à 0.</span>
+          }
+        </div>
+        <div class="form-group">
+          <label for="category_id">Type de logement *</label>
+          <select id="category_id" formControlName="category_id">
+            <option [ngValue]="0" disabled>Sélectionnez un type</option>
+            @for (c of categories(); track c.id) { 
+              <option [ngValue]="c.id">{{ c.name }}</option>
+            }
+          </select>
+          @if (form.controls.category_id.touched && form.controls.category_id.invalid) {
+            <span class="error-msg">Choisissez un type.</span>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- SECTION 2 : Localisation -->
+    <fieldset class="form-section">
+      <legend>Localisation</legend>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="city_id">Ville *</label>
+          <select id="city_id" formControlName="city_id">
+            <option [ngValue]="0" disabled>Sélectionnez une ville</option>
+            @for (c of cities(); track c.id) { 
+              <option [ngValue]="c.id">{{ c.name }}</option>
+            }
+          </select>
+          @if (form.controls.city_id.touched && form.controls.city_id.invalid) {
+            <span class="error-msg">Choisissez une ville.</span>
+          }
+        </div>
+        <div class="form-group">
+          <label for="address">Adresse exacte</label>
+          <input id="address" formControlName="address" placeholder="Ex: 12 rue de la Paix">
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- SECTION 3 : Détails et Options -->
+    <fieldset class="form-section">
+      <legend>Détails et Options</legend>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="rooms">Pièces</label>
+          <input id="rooms" formControlName="rooms" type="number" min="1">
+        </div>
+        <div class="form-group">
+          <label for="surface_m2">Surface (m²)</label>
+          <input id="surface_m2" formControlName="surface_m2" type="number" placeholder="Ex: 45">
+        </div>
+        <div class="form-group">
+          <label for="available_from">Disponible à partir du</label>
+          <input id="available_from" type="date" formControlName="available_from">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="conditions">Conditions de location</label>
+        <textarea id="conditions" formControlName="conditions" rows="2" placeholder="Ex: Garant, CDI, 3 fois le loyer..."></textarea>
+      </div>
+
+      <div class="toggle-group">
+        <label class="checkbox-label">
+          <input type="checkbox" formControlName="coliving_allowed">
+          <span class="checkmark"></span>
+          Colocation autorisée
+        </label>
+        
+        @if (form.value.coliving_allowed) {
+          <div class="form-group inline-group animate-in">
+            <label for="max_roommates">Colocataires max</label>
+            <input id="max_roommates" formControlName="max_roommates" type="number" min="2">
+          </div>
+        }
+      </div>
+    </fieldset>
+
+   
+    <fieldset class="form-section">
+      <legend>Photos <span class="photo-count">({{ totalImages() }}/{{ max }})</span></legend>
+      <div class="file-upload">
+        <label for="file-input" class="file-label" [class.disabled]="totalImages() >= max">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Ajouter des photos</span>
+        </label>
+        <input id="file-input" type="file" multiple
+               accept="image/jpeg,image/png,image/webp"
+               [disabled]="totalImages() >= max"
+               (change)="pick($event)">
+        <p class="file-hint">JPG, PNG ou WebP · 5 Mo max · 640×480 minimum · {{ max }} photos max</p>
+
+        @for (err of errors(); track err) { <p class="upload-err">{{ err }}</p> }
+
+        <div class="thumbs">
+          @for (img of existing(); track img.id) {
+            <figure>
+              <img [src]="img.url ?? img.path" alt="Photo du logement">
+              <button type="button" aria-label="Supprimer la photo" (click)="removeExisting(img)">×</button>
+            </figure>
+          }
+          @for (f of files(); track f; let i = $index) {
+            <figure>
+              <img [src]="preview(f)" alt="Nouvelle photo">
+              <button type="button" aria-label="Retirer la photo" (click)="removeNew(i)">×</button>
+            </figure>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="form-actions" style="gap:.75rem;flex-wrap:wrap">
+      <button type="button" class="btn-submit" style="background:transparent;color:var(--pri);border:1.5px solid var(--pri);box-shadow:none" (click)="submit(false)">
+        {{ id() ? 'Enregistrer' : 'Enregistrer en brouillon' }}
+      </button>
+      <button type="submit" class="btn-submit">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        {{ id() ? 'Enregistrer et soumettre' : 'Soumettre pour validation' }}
+      </button>
+    </div>
+
+  </form>
+</div>
