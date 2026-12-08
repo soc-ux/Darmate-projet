@@ -53,3 +53,15 @@ variable "admin_password" {
   default     = ""
   sensitive   = true
 }
+
+variable "db_snapshot_identifier" {
+  description = "ID d'un snapshot RDS existant pour restaurer les comptes et publications au nouvel apply"
+  type        = string
+  default     = null
+}
+
+variable "db_final_snapshot_identifier" {
+  description = "Nom du snapshot RDS cree automatiquement lors du terraform destroy"
+  type        = string
+  default     = ""
+}

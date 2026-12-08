@@ -97,6 +97,12 @@ variable "frontend_log_group_name" {
   default     = "/darmate/frontend"
 }
 
+variable "system_log_group_name" {
+  type        = string
+  description = "Nom du Log Group CloudWatch des journaux systeme"
+  default     = "/darmate/system"
+}
+
 variable "admin_password" {
   type        = string
   description = "Mot de passe initial du compte admin DarMate"

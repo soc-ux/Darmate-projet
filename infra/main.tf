@@ -10,6 +10,8 @@ resource "random_password" "jwt_secret" {
 locals {
   effective_jwt_secret = var.jwt_secret_key != "" ? var.jwt_secret_key : random_password.jwt_secret.result
   backend_log_group    = "/${var.project_name}/backend"
+  frontend_log_group   = "/${var.project_name}/frontend"
+  system_log_group     = "/${var.project_name}/system"
 }
 
 # 1. Module Reseau (VPC, 6 subnets multi-AZ, IGW, NAT Gateway, VPC Endpoint S3)
@@ -36,12 +38,14 @@ module "storage" {
 
 # 4. Module Base de Données (RDS MySQL Multi-AZ dans les sous-réseaux DB privés)
 module "database" {
-  source               = "./modules/database"
-  project_name         = var.project_name
-  db_subnet_ids        = module.network.db_private_subnet_ids
-  db_security_group_id = module.security.db_sg_id # sg-db : seul le Backend peut se connecter
-  db_password          = var.db_password          # Passé via variable sensible (terraform.tfvars)
-  depends_on           = [module.network, module.security]
+  source                      = "./modules/database"
+  project_name                = var.project_name
+  db_subnet_ids               = module.network.db_private_subnet_ids
+  db_security_group_id        = module.security.db_sg_id # sg-db : seul le Backend peut se connecter
+  db_password                 = var.db_password          # Passé via variable sensible (terraform.tfvars)
+  db_snapshot_identifier      = var.db_snapshot_identifier
+  db_final_snapshot_identifier = var.db_final_snapshot_identifier
+  depends_on                  = [module.network, module.security]
 }
 
 # 5. Module Calcul (ALB + ASG Frontend dans subnets publics + ASG Backend dans subnets privés)
@@ -65,6 +69,8 @@ module "compute" {
   jwt_secret_key          = local.effective_jwt_secret
   admin_password          = var.admin_password
   backend_log_group_name  = local.backend_log_group
+  frontend_log_group_name = local.frontend_log_group
+  system_log_group_name   = local.system_log_group
   depends_on              = [module.network, module.database, module.storage]
 }
 

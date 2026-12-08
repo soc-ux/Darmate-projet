@@ -109,7 +109,8 @@ resource "aws_launch_template" "frontend" {
   user_data = base64encode(<<-EOF
     #!/bin/bash
     set -euxo pipefail
-    dnf install -y nginx git nodejs npm
+    dnf install -y nginx git nodejs npm rsyslog amazon-cloudwatch-agent || dnf install -y nginx git nodejs npm
+    systemctl enable --now rsyslog || true
 
     # Swap 1 Go pour eviter OOM lors du build Angular sur t3.micro
     if [ ! -f /swapfile ]; then
@@ -193,6 +194,43 @@ resource "aws_launch_template" "frontend" {
     setsebool -P httpd_can_network_connect 1 || true
 
     systemctl enable --now nginx
+
+    # Envoi des journaux Frontend (nginx) et systeme vers CloudWatch Logs
+    if [ -x /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl ]; then
+      cat << CWCFG > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+    {
+      "logs": {
+        "logs_collected": {
+          "files": {
+            "collect_list": [
+              {
+                "file_path": "/var/log/nginx/access.log",
+                "log_group_name": "${var.frontend_log_group_name}",
+                "log_stream_name": "{instance_id}/nginx-access"
+              },
+              {
+                "file_path": "/var/log/nginx/error.log",
+                "log_group_name": "${var.frontend_log_group_name}",
+                "log_stream_name": "{instance_id}/nginx-error"
+              },
+              {
+                "file_path": "/var/log/messages",
+                "log_group_name": "${var.system_log_group_name}",
+                "log_stream_name": "{instance_id}/frontend-messages"
+              },
+              {
+                "file_path": "/var/log/cloud-init-output.log",
+                "log_group_name": "${var.system_log_group_name}",
+                "log_stream_name": "{instance_id}/frontend-cloud-init"
+              }
+            ]
+          }
+        }
+      }
+    }
+    CWCFG
+      /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json || true
+    fi
   EOF
   )
 
@@ -218,10 +256,15 @@ resource "aws_launch_template" "backend" {
     http_tokens = "required"
   }
 
+  monitoring {
+    enabled = true
+  }
+
   user_data = base64encode(<<-EOF
     #!/bin/bash
     set -euxo pipefail
-    dnf install -y python3.11 python3.11-pip git nginx mariadb105 amazon-cloudwatch-agent || dnf install -y python3.11 python3.11-pip git nginx mariadb105
+    dnf install -y python3.11 python3.11-pip git nginx mariadb105 rsyslog amazon-cloudwatch-agent || dnf install -y python3.11 python3.11-pip git nginx mariadb105
+    systemctl enable --now rsyslog || true
 
     git clone --depth 1 "${var.repo_url}" /opt/darmate
 
@@ -306,7 +349,11 @@ resource "aws_launch_template" "backend" {
     rm -f /etc/nginx/conf.d/default.conf || true
     setsebool -P httpd_can_network_connect 1 || true
 
-    # Configuration CloudWatch Logs Agent si installe
+    systemctl daemon-reload
+    systemctl enable --now darmate-backend
+    systemctl enable --now nginx
+
+    # Configuration CloudWatch Logs Agent (journaux applicatifs + nginx + systeme)
     if [ -x /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl ]; then
       cat << CWCFG > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
     {
@@ -317,7 +364,27 @@ resource "aws_launch_template" "backend" {
               {
                 "file_path": "/var/log/darmate-backend.log",
                 "log_group_name": "${var.backend_log_group_name}",
-                "log_stream_name": "{instance_id}"
+                "log_stream_name": "{instance_id}/app"
+              },
+              {
+                "file_path": "/var/log/nginx/access.log",
+                "log_group_name": "${var.backend_log_group_name}",
+                "log_stream_name": "{instance_id}/nginx-access"
+              },
+              {
+                "file_path": "/var/log/nginx/error.log",
+                "log_group_name": "${var.backend_log_group_name}",
+                "log_stream_name": "{instance_id}/nginx-error"
+              },
+              {
+                "file_path": "/var/log/messages",
+                "log_group_name": "${var.system_log_group_name}",
+                "log_stream_name": "{instance_id}/backend-messages"
+              },
+              {
+                "file_path": "/var/log/cloud-init-output.log",
+                "log_group_name": "${var.system_log_group_name}",
+                "log_stream_name": "{instance_id}/backend-cloud-init"
               }
             ]
           }
@@ -327,10 +394,6 @@ resource "aws_launch_template" "backend" {
     CWCFG
       /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json || true
     fi
-
-    systemctl daemon-reload
-    systemctl enable --now darmate-backend
-    systemctl enable --now nginx
   EOF
   )
 

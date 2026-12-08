@@ -43,3 +43,15 @@ variable "db_allocated_storage" {
   description = "Taille du stockage en Go"
   default     = 20
 }
+
+variable "db_snapshot_identifier" {
+  type        = string
+  description = "ID ou ARN d'un snapshot RDS existant pour restaurer la base lors d'un nouvel apply"
+  default     = null
+}
+
+variable "db_final_snapshot_identifier" {
+  type        = string
+  description = "Nom du snapshot final créé automatiquement lors du destroy"
+  default     = ""
+}

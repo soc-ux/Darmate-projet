@@ -48,6 +48,21 @@ output "cloudwatch_backend_log_group" {
   value       = module.monitoring.backend_log_group_name
 }
 
+output "cloudwatch_frontend_log_group" {
+  description = "Log Group CloudWatch du frontend"
+  value       = module.monitoring.frontend_log_group_name
+}
+
+output "cloudwatch_system_log_group" {
+  description = "Log Group CloudWatch des journaux systeme"
+  value       = module.monitoring.system_log_group_name
+}
+
+output "cloudwatch_alarm_names" {
+  description = "Noms des alarmes CloudWatch"
+  value       = module.monitoring.alarm_names
+}
+
 output "ses_sender_email" {
   description = "Adresse expediteur SES (vide si desactive)"
   value       = module.ses.ses_sender_email
