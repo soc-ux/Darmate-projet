@@ -260,7 +260,7 @@ resource "aws_launch_template" "backend" {
     AWS_REGION=${var.aws_region}
     EMAIL_BACKEND=${var.ses_sender_email != "" ? "ses" : "console"}
     SES_SENDER_EMAIL=${var.ses_sender_email}
-    ADMIN_EMAIL=admin@darmate.local
+    ADMIN_EMAIL=admin@darmate.tn
     ADMIN_PASSWORD=change_me_Admin1
     ENVEOF
 

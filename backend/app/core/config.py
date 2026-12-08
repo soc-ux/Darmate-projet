@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     email_backend: str = "console"  # "console" ou "ses"
     ses_sender_email: str = ""
 
-    admin_email: str = "admin@darmate.local"
+    admin_email: str = "admin@darmate.tn"
     admin_password: str = ""
 
     @property

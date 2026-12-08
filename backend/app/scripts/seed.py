@@ -65,6 +65,11 @@ def run() -> None:
         if settings.admin_password:
             email = settings.admin_email.lower()
             admin = db.execute(select(UserModel).where(UserModel.email == email)).scalars().first()
+            if not admin and email != "admin@darmate.local":
+                legacy = db.execute(select(UserModel).where(UserModel.email == "admin@darmate.local")).scalars().first()
+                if legacy:
+                    legacy.email = email
+                    admin = legacy
             if not admin:
                 admin = UserModel(email=email, password_hash=hash_password(settings.admin_password), status=UserStatus.ACTIVE)
                 db.add(admin)
