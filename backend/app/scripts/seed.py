@@ -78,7 +78,11 @@ def run() -> None:
                 db.add(UserRoleModel(user_id=admin.id, role_id=roles[RoleName.ADMIN.value].id))
                 print(f"Administrateur créé : {email}")
             else:
-                print(f"Administrateur déjà présent : {email}")
+                admin.password_hash = hash_password(settings.admin_password)
+                admin.status = UserStatus.ACTIVE
+                admin.failed_login_count = 0
+                admin.locked_until = None
+                print(f"Administrateur mis à jour : {email}")
         else:
             print("ADMIN_PASSWORD non défini : aucun administrateur créé.")
         db.commit()

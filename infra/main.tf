@@ -63,6 +63,7 @@ module "compute" {
   s3_bucket_name          = module.storage.bucket_name
   ses_sender_email        = var.ses_sender_email
   jwt_secret_key          = local.effective_jwt_secret
+  admin_password          = var.admin_password
   backend_log_group_name  = local.backend_log_group
   depends_on              = [module.network, module.database, module.storage]
 }

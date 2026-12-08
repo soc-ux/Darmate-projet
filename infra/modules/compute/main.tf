@@ -261,7 +261,7 @@ resource "aws_launch_template" "backend" {
     EMAIL_BACKEND=${var.ses_sender_email != "" ? "ses" : "console"}
     SES_SENDER_EMAIL=${var.ses_sender_email}
     ADMIN_EMAIL=admin@darmate.tn
-    ADMIN_PASSWORD=change_me_Admin1
+    ADMIN_PASSWORD=${var.admin_password}
     ENVEOF
 
     # Migration & seed idempotents sur RDS (delai aleatoire pour eviter conflit entre 2 instances)

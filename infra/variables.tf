@@ -46,3 +46,10 @@ variable "repo_url" {
   type        = string
   default     = "https://github.com/soc-ux/Darmate-projet.git"
 }
+
+variable "admin_password" {
+  description = "Mot de passe initial du compte admin@darmate.tn (a definir dans terraform.tfvars)"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
