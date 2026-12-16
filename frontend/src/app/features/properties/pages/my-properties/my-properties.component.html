@@ -5,7 +5,7 @@
       <p class="eyebrow"><span class="bubble"><app-icon name="building" [size]="15" /></span> Espace propriétaire</p>
       <h1>Mes annonces</h1>
       <p class="sub">Gérez vos logements et suivez en temps réel les performances de vos annonces.</p>
-      @if (ownerStats()?.summary; as sm) {
+      <!-- @if (ownerStats()?.summary; as sm) {
         <div class="stats">
           <span><app-icon name="home" [size]="15" /> <b>{{ sm.total_properties }}</b> annonce{{ sm.total_properties > 1 ? 's' : '' }}</span>
           <span><app-icon name="eye" [size]="15" /> <b>{{ sm.total_views }}</b> vue{{ sm.total_views > 1 ? 's' : '' }}</span>
@@ -18,7 +18,7 @@
           <span><app-icon name="eye" [size]="15" /> <b>{{ online() }}</b> en ligne</span>
           <span><app-icon name="pause" [size]="15" /> <b>{{ paused() }}</b> suspendue{{ paused() > 1 ? 's' : '' }}</span>
         </div>
-      }
+      } -->
     </div>
     <div class="top-actions">
       <div class="view-tabs" role="tablist" aria-label="Mode d'affichage">

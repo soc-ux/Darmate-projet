@@ -4,11 +4,11 @@ from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session
 
 from app.core.clock import utcnow
-from app.domain.entities.enums import PropertyStatus, RentalStatus, RoleName, UserStatus
+from app.domain.entities.enums import PaymentStatus, PropertyStatus, RentalStatus, RoleName, UserStatus
 from app.domain.repositories import ports
 from app.infrastructure.models.messaging import MessageModel
 from app.infrastructure.models.property import PropertyModel
-from app.infrastructure.models.rental import RentalRequestModel, VisitModel
+from app.infrastructure.models.rental import PaymentModel, RentalRequestModel, VisitModel
 from app.infrastructure.models.roommate import RoommateGroupModel
 from app.infrastructure.models.user import RoleModel, UserModel, UserRoleModel
 
@@ -55,4 +55,11 @@ class SqlStatsRepository(ports.StatsRepository):
             "visits": self._count(select(func.count()).select_from(VisitModel)),
             "new_users_7d": self._count(select(func.count()).select_from(UserModel).where(UserModel.created_at >= since)),
             "messages_7d": self._count(select(func.count()).select_from(MessageModel).where(MessageModel.created_at >= since)),
+            "paid_payments": self._count(select(func.count()).select_from(PaymentModel).where(PaymentModel.status == PaymentStatus.PAID)),
+            "gross_payment_volume": float(self.s.execute(
+                select(func.coalesce(func.sum(PaymentModel.total_amount), 0)).where(PaymentModel.status == PaymentStatus.PAID)
+            ).scalar_one()),
+            "platform_commission_total": float(self.s.execute(
+                select(func.coalesce(func.sum(PaymentModel.platform_commission), 0)).where(PaymentModel.status == PaymentStatus.PAID)
+            ).scalar_one()),
         }

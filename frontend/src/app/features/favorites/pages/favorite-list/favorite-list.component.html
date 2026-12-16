@@ -12,13 +12,7 @@
         @else if (items().length) { Vos coups de cœur, toujours à portée de clic. }
         @else { Gardez ici les logements qui vous plaisent. }
       </p>
-      @if (items().length) {
-        <div class="stats">
-          <span><app-icon name="heart" [size]="15" [filled]="true" /> <b>{{ items().length }}</b> logement{{ items().length > 1 ? 's' : '' }}</span>
-          <span><app-icon name="pin" [size]="15" /> <b>{{ cities().length }}</b> ville{{ cities().length > 1 ? 's' : '' }}</span>
-          <span><app-icon name="tag" [size]="15" /> dès <b>{{ cheapest() | number: '1.0-0' }} DT</b></span>
-        </div>
-      }
+     
     </div>
     <a class="outline" routerLink="/properties"><app-icon name="search" [size]="16" /> Explorer les logements</a>
   </header>

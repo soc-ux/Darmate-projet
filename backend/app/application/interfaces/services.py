@@ -53,3 +53,48 @@ class EmailSender(ABC):
 class RealtimePublisher(ABC):
     @abstractmethod
     def publish_message(self, user_ids: list[int], payload: dict) -> None: ...
+
+
+@dataclass(frozen=True)
+class KonnectInitRequest:
+    order_id: str
+    rental_request_id: int
+    amount_millimes: int
+    description: str
+    first_name: str
+    last_name: str
+    email: str
+    phone: str | None
+    success_url: str
+    fail_url: str
+    webhook_url: str | None = None
+    accepted_payment_methods: tuple[str, ...] = ("wallet", "bank_card", "e-DINAR")
+
+
+@dataclass(frozen=True)
+class KonnectInitResult:
+    payment_ref: str
+    pay_url: str
+    is_sandbox_simulation: bool = False
+
+
+@dataclass(frozen=True)
+class KonnectPaymentDetails:
+    payment_ref: str
+    status: str  # "completed" | "pending" | "failed"
+    amount_millimes: int
+    reached_amount_millimes: int
+    payment_method: str | None = None
+    order_id: str | None = None
+
+
+class PaymentGateway(ABC):
+    @abstractmethod
+    def init_payment(self, request: KonnectInitRequest) -> KonnectInitResult: ...
+    @abstractmethod
+    def get_payment_details(self, payment_ref: str) -> KonnectPaymentDetails: ...
+    @abstractmethod
+    def simulate_payment(self, payment_ref: str, action: str, payment_method: str = "bank_card") -> None: ...
+    @property
+    @abstractmethod
+    def is_simulation_mode(self) -> bool: ...

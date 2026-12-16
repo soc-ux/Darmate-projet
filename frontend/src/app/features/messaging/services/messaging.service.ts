@@ -13,5 +13,6 @@ export class MessagingService {
   send(id: number, body: string, property_id: number | null = null): Observable<ChatMessage> { return this.http.post<ChatMessage>(`${this.u}/${id}/messages`, { body, property_id }); }
   attach(id: number, file: File): Observable<ChatMessage> { const f = new FormData(); f.append('file', file); return this.http.post<ChatMessage>(`${this.u}/${id}/attachments`, f); }
   markRead(id: number): Observable<void> { return this.http.patch<void>(`${this.u}/${id}/read`, {}); }
+  downloadAttachment(id: number): Observable<Blob> { return this.http.get(`${environment.apiUrl}/attachments/${id}`, { responseType: 'blob' }); }
   attachmentUrl(id: number): string { return `${environment.apiUrl}/attachments/${id}`; }
 }

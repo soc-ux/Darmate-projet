@@ -471,5 +471,45 @@ CREATE TABLE visit_slot (
 
 CREATE INDEX ix_visit_slot_visit_id ON visit_slot (visit_id);
 
+CREATE TABLE payment (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    rental_request_id BIGINT NOT NULL,
+    property_id BIGINT NOT NULL,
+    payer_id BIGINT NOT NULL,
+    owner_id BIGINT NOT NULL,
+    provider VARCHAR(30) NOT NULL DEFAULT 'KONNECT',
+    konnect_payment_ref VARCHAR(120),
+    pay_url VARCHAR(500),
+    order_id VARCHAR(80) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'TND',
+    rent_amount NUMERIC(10, 2) NOT NULL,
+    tenant_fee NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    total_amount NUMERIC(10, 2) NOT NULL,
+    commission_rate NUMERIC(5, 4) NOT NULL DEFAULT 0.0500,
+    platform_commission NUMERIC(10, 2) NOT NULL,
+    owner_net_amount NUMERIC(10, 2) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    payment_method VARCHAR(40),
+    ticket_number VARCHAR(50),
+    ticket_code VARCHAR(32),
+    paid_at DATETIME,
+    created_at DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    updated_at DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (id),
+    FOREIGN KEY(rental_request_id) REFERENCES rental_request (id) ON DELETE RESTRICT,
+    FOREIGN KEY(property_id) REFERENCES property (id) ON DELETE RESTRICT,
+    FOREIGN KEY(payer_id) REFERENCES user (id) ON DELETE RESTRICT,
+    FOREIGN KEY(owner_id) REFERENCES user (id) ON DELETE RESTRICT,
+    UNIQUE (konnect_payment_ref),
+    UNIQUE (order_id),
+    UNIQUE (ticket_number)
+);
+
+CREATE INDEX ix_payment_rental_request_id ON payment (rental_request_id);
+CREATE INDEX ix_payment_property_id ON payment (property_id);
+CREATE INDEX ix_payment_payer_id ON payment (payer_id);
+CREATE INDEX ix_payment_owner_id ON payment (owner_id);
+CREATE INDEX ix_payment_status ON payment (status);
+
 INSERT INTO alembic_version (version_num) VALUES ('0001');
 

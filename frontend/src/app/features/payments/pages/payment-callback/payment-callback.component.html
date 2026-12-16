@@ -1,0 +1,60 @@
+<div class="wrap">
+  @if (loading()) {
+    <article class="card state">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>Vérification du paiement Konnect…</h1>
+      <p>Nous confirmons votre transaction et générons votre ticket de location.</p>
+    </article>
+  } @else if (error()) {
+    <article class="card state err">
+      <span class="badge bad"><app-icon name="x" [size]="28" /></span>
+      <h1>Vérification impossible</h1>
+      <p>{{ error() }}</p>
+      <div class="actions">
+        <a class="btn-pri" routerLink="/rental-requests">Retour aux demandes</a>
+        <a class="btn-alt" routerLink="/payments">Historique des paiements</a>
+      </div>
+    </article>
+  } @else {
+    @if (payment(); as p) {
+      @if (p.status === 'PAID') {
+        <article class="card state ok">
+          <span class="badge good"><app-icon name="check" [size]="30" /></span>
+          <h1>Paiement validé & location confirmée !</h1>
+          <p>Votre premier mois de loyer pour <b>{{ p.property_title }}</b> a été réglé via Konnect sans aucun frais supplémentaire.</p>
+
+          <div class="summary">
+            <div><small>Ticket généré</small><strong>{{ p.ticket_number }}</strong></div>
+            <div><small>Loyer payé</small><strong>{{ p.total_amount | number: '1.2-2' }} {{ p.currency }}</strong></div>
+            <div><small>Frais locataire</small><strong class="free">0,00 {{ p.currency }}</strong></div>
+            <div><small>Réf. Konnect</small><strong>{{ p.konnect_payment_ref }}</strong></div>
+          </div>
+
+          <div class="actions">
+            <a class="btn-pri" [routerLink]="['/payments', p.id, 'ticket']">
+              <app-icon name="receipt" [size]="16" /> Afficher mon ticket
+            </a>
+            <a class="btn-alt" routerLink="/payments">Historique des paiements</a>
+            <a class="btn-alt" routerLink="/rental-requests">Mes demandes</a>
+          </div>
+        </article>
+      } @else {
+        <article class="card state err">
+          <span class="badge bad"><app-icon name="alert" [size]="28" /></span>
+          <h1>{{ p.status === 'FAILED' ? 'Paiement non abouti' : 'Paiement en attente' }}</h1>
+          <p>
+            @if (p.status === 'FAILED') {
+              La transaction Konnect a été annulée ou refusée. Votre demande reste acceptée et vous pouvez réessayer.
+            } @else {
+              Le paiement n'a pas encore été validé sur Konnect.
+            }
+          </p>
+          <div class="actions">
+            <a class="btn-pri" routerLink="/rental-requests">Réessayer depuis mes demandes</a>
+            <a class="btn-alt" routerLink="/payments">Historique des paiements</a>
+          </div>
+        </article>
+      }
+    }
+  }
+</div>

@@ -1,0 +1,145 @@
+<div class="wrap">
+  <header class="top">
+    <span class="deco" aria-hidden="true"><app-icon name="receipt" [size]="180" /></span>
+    <div class="intro">
+      <p class="eyebrow"><span class="bubble"><app-icon name="card" [size]="15" /></span> Paiements</p>
+      <h1>Historique des paiements</h1>
+      <p class="sub">
+        @if (isOwner()) {
+          Loyers encaissés et commissions (5 %).
+        } @else {
+          Vos paiements et tickets de location.
+        }
+      </p>
+    </div>
+    <a class="back-btn" routerLink="/rental-requests">
+      <app-icon name="key" [size]="16" /> Mes demandes de location
+    </a>
+  </header>
+
+  <!-- @if (!loading() && items().length > 0) {
+    <section class="kpis">
+      @if (isOwner()) {
+        <article class="kpi">
+          <small>Loyers bruts</small>
+          <b>{{ totalPaid() | number: '1.2-2' }} DT</b>
+        </article>
+        <article class="kpi warn">
+          <small>Commission (5 %)</small>
+          <b>-{{ totalCommission() | number: '1.2-2' }} DT</b>
+        </article>
+        <article class="kpi good">
+          <small>Net reçu</small>
+          <b>{{ totalOwnerNet() | number: '1.2-2' }} DT</b>
+        </article>
+      } @else {
+        <article class="kpi good">
+          <small>Total payé</small>
+          <b>{{ totalPaid() | number: '1.2-2' }} DT</b>
+        </article>
+        <article class="kpi">
+          <small>Frais locataire</small>
+          <b>0,00 DT</b>
+        </article>
+        <article class="kpi">
+          <small>Paiements validés</small>
+          <b>{{ paidItems().length }}</b>
+        </article>
+      }
+    </section>
+  } -->
+
+  @if (loading()) {
+    <div class="list">@for (s of [1, 2, 3]; track s) { <div class="sk"></div> }</div>
+  } @else if (items().length) {
+    <div class="chips" role="group" aria-label="Filtrer par statut">
+      <button type="button" class="chip" [class.on]="!filter()" (click)="filter.set('')">Tous ({{ items().length }})</button>
+      <button type="button" class="chip" [class.on]="filter() === 'PAID'" (click)="filter.set('PAID')">Payés</button>
+      <button type="button" class="chip" [class.on]="filter() === 'PENDING'" (click)="filter.set('PENDING')">En attente</button>
+      <button type="button" class="chip" [class.on]="filter() === 'FAILED'" (click)="filter.set('FAILED')">Échoués</button>
+    </div>
+
+    <div class="list">
+      @for (p of visible(); track p.id) {
+        <article class="card">
+          <div class="card-main">
+            <div class="row1">
+              <span class="st" [attr.data-s]="p.status">{{ p.status | statusLabel }}</span>
+              @if (p.ticket_number) {
+                <span class="tkt-pill"><app-icon name="receipt" [size]="13" /> {{ p.ticket_number }}</span>
+              }
+              <span class="ref">Commande {{ p.order_id }}</span>
+            </div>
+
+            <h3><a [routerLink]="['/properties', p.property_id]">{{ p.property_title }}</a></h3>
+
+            <p class="meta">
+              @if (p.property_city) { <span><app-icon name="pin" [size]="14" /> {{ p.property_city }}</span> }
+              <span><app-icon name="card" [size]="14" /> {{ methodLabel(p.payment_method) }}</span>
+              <span><app-icon name="clock" [size]="14" /> {{ (p.paid_at || p.created_at) | date: 'dd/MM/yyyy HH:mm' }}</span>
+              @if (isOwner()) {
+                <span><app-icon name="users" [size]="14" /> Locataire : {{ p.applicant_label }}</span>
+              } @else {
+                <span><app-icon name="users" [size]="14" /> Propriétaire : {{ p.owner_name }}</span>
+              }
+            </p>
+          </div>
+
+          <div class="card-amounts">
+            <div class="price-box">
+              <small>Loyer (1er mois)</small>
+              <strong>{{ p.rent_amount | number: '1.2-2' }} {{ p.currency }}</strong>
+            </div>
+
+            @if (isOwner()) {
+              <div class="breakdown-line">
+                <span>Commission DarMate (5 %)</span>
+                <span class="neg">-{{ p.platform_commission | number: '1.2-2' }} {{ p.currency }}</span>
+              </div>
+              <div class="breakdown-line net">
+                <span>Net propriétaire</span>
+                <strong>{{ p.owner_net_amount | number: '1.2-2' }} {{ p.currency }}</strong>
+              </div>
+            } @else {
+              <div class="breakdown-line">
+                <span>Frais locataire</span>
+                <span class="pos">0,00 {{ p.currency }}</span>
+              </div>
+              <div class="breakdown-line net">
+                <span>Total payé</span>
+                <strong>{{ p.total_amount | number: '1.2-2' }} {{ p.currency }}</strong>
+              </div>
+            }
+
+            <div class="card-actions">
+              @if (p.status === 'PAID') {
+                <a class="btn-pri" [routerLink]="['/payments', p.id, 'ticket']">
+                  <app-icon name="receipt" [size]="15" /> Voir le ticket
+                </a>
+                <button type="button" class="btn-alt" (click)="downloadTicket(p)">
+                  <app-icon name="download" [size]="15" /> Télécharger
+                </button>
+              } @else if (p.status === 'PENDING' && p.payer_id === auth.user()?.id && p.pay_url) {
+                <button type="button" class="btn-pri" (click)="resumeCheckout(p)">
+                  <app-icon name="card" [size]="15" /> Finaliser sur Konnect
+                </button>
+              }
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <div class="empty-filter">
+          <p>Aucun paiement dans cette catégorie.</p>
+          <button type="button" class="chip on" (click)="filter.set('')">Afficher tout</button>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="empty">
+      <span class="orb"><app-icon name="receipt" [size]="30" /></span>
+      <h2>Aucun paiement enregistré</h2>
+      <p>Lorsque vous confirmerez une location via Konnect, votre historique et vos tickets apparaîtront ici.</p>
+      <a class="btn-pri" routerLink="/rental-requests">Voir mes demandes de location</a>
+    </div>
+  }
+</div>

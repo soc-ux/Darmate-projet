@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 from app.domain.entities.enums import (
-    ConversationType, DocumentStatus, NotificationType, PropertyStatus, RentalStatus,
+    ConversationType, DocumentStatus, NotificationType, PaymentStatus, PropertyStatus, RentalStatus,
     ReportStatus, RequestStatus, ReviewTarget, UserStatus, VisitStatus,
 )
 
@@ -334,3 +334,29 @@ class ApplicationSetting:
     id: int | None = None
     key: str
     value: str
+
+
+@dataclass(**_E)
+class Payment:
+    id: int | None = None
+    rental_request_id: int
+    property_id: int
+    payer_id: int
+    owner_id: int
+    provider: str = "KONNECT"
+    konnect_payment_ref: str | None = None
+    pay_url: str | None = None
+    order_id: str
+    currency: str = "TND"
+    rent_amount: Decimal
+    tenant_fee: Decimal = Decimal("0.00")
+    total_amount: Decimal
+    commission_rate: Decimal = Decimal("0.05")
+    platform_commission: Decimal
+    owner_net_amount: Decimal
+    status: PaymentStatus = PaymentStatus.PENDING
+    payment_method: str | None = None
+    ticket_number: str | None = None
+    ticket_code: str | None = None
+    paid_at: datetime | None = None
+    created_at: datetime | None = None

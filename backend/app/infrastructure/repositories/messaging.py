@@ -80,6 +80,18 @@ class SqlNotificationRepository(SqlRepository[e.Notification], ports.Notificatio
     def mark_all_read(self, user_id):
         self.s.execute(update(NotificationModel).where(NotificationModel.user_id == user_id).values(is_read=True))
 
+    def mark_read_for_link(self, user_id, notif_type, link):
+        self.s.execute(
+            update(NotificationModel)
+            .where(
+                NotificationModel.user_id == user_id,
+                NotificationModel.type == notif_type,
+                NotificationModel.link == link,
+                NotificationModel.is_read.is_(False),
+            )
+            .values(is_read=True)
+        )
+
     def unread_count(self, user_id):
         return self.s.execute(select(func.count()).select_from(NotificationModel).where(
             NotificationModel.user_id == user_id, NotificationModel.is_read.is_(False))).scalar_one()

@@ -31,6 +31,13 @@ class RentalStatus(str, Enum):
     CANCELLED = "CANCELLED"
 
 
+class PaymentStatus(str, Enum):
+    PENDING = "PENDING"
+    PAID = "PAID"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+
 class VisitStatus(str, Enum):
     PROPOSED = "PROPOSED"
     ACCEPTED = "ACCEPTED"
@@ -75,3 +82,4 @@ class NotificationType(str, Enum):
     VISIT = "VISIT"
     NEW_PROPERTY = "NEW_PROPERTY"
     PROPERTY_MODERATION = "PROPERTY_MODERATION"
+    PAYMENT = "PAYMENT"

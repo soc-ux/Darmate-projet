@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -14,7 +15,7 @@ class Settings(BaseSettings):
     db_host: str = "localhost"
     db_port: int = 3306
     db_user: str = "darmate_user"
-    db_password: str = ""
+    db_password: str = "Darmate_006"
     db_name: str = "darmate"
 
     jwt_secret_key: str
@@ -45,6 +46,13 @@ class Settings(BaseSettings):
 
     admin_email: str = "admin@darmate.tn"
     admin_password: str = ""
+
+    konnect_api_key: str = ""
+    konnect_wallet_id: str = ""
+    konnect_base_url: str = "https://api.sandbox.konnect.network/api/v2"
+    konnect_webhook_url: str = ""
+    konnect_allow_mock: bool = True
+    platform_commission_rate: Decimal = Decimal("0.05")
 
     @property
     def sqlalchemy_url(self) -> str:

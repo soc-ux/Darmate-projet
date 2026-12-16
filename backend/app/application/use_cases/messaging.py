@@ -133,13 +133,19 @@ class SendMessage:
 
 
 class MarkConversationRead:
-    def __init__(self, access: ConversationAccess, realtime: RealtimePublisher, uow: UnitOfWork) -> None:
-        self.access, self.realtime, self.uow = access, realtime, uow
+    def __init__(self, access: ConversationAccess, messages: ports.MessageRepository,
+                 notifications: ports.NotificationRepository, realtime: RealtimePublisher, uow: UnitOfWork) -> None:
+        self.access, self.messages, self.notifications, self.realtime, self.uow = (
+            access, messages, notifications, realtime, uow
+        )
 
     def execute(self, actor: Actor, conversation_id: int) -> None:
         _, me = self.access.load(actor, conversation_id)
-        me.last_read_at = utcnow()
+        now = utcnow()
+        last = self.messages.last_message(conversation_id)
+        me.last_read_at = max(now, last.created_at) if (last and last.created_at) else now
         self.access.members.update(me)
+        self.notifications.mark_read_for_link(actor.id, NotificationType.MESSAGE, f"/messages/{conversation_id}")
         self.uow.commit()
         self.realtime.publish_message(self.access.member_ids(conversation_id),
                                       {"type": "read", "conversation_id": conversation_id, "user_id": actor.id})

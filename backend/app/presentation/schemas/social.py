@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
-from app.domain.entities.enums import RentalStatus, RequestStatus, ReviewTarget
+from app.domain.entities.enums import PaymentStatus, RentalStatus, RequestStatus, ReviewTarget
 from app.presentation.schemas.common import ORM
 
 
@@ -114,6 +114,12 @@ class RentalRequestOut(BaseModel):
     desired_move_in: date | None
     status: RentalStatus
     created_at: datetime | None
+    property_price: Decimal | None = None
+    property_city: str | None = None
+    property_cover: str | None = None
+    payment_id: int | None = None
+    payment_status: PaymentStatus | None = None
+    ticket_number: str | None = None
 
 
 class SlotIn(BaseModel):

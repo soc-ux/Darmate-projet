@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.application.interfaces import services as sp
 from app.core.config import settings
 from app.domain.repositories import ports as rp
+from app.infrastructure.external_services.konnect import KonnectPaymentGateway
 from app.infrastructure.external_services.realtime import manager
 from app.infrastructure.external_services.services import (
     Argon2PasswordHasher, ConsoleEmailSender, JwtTokenService, LocalFileStorage,
@@ -42,6 +43,7 @@ _REGISTRY: dict[type, type] = {
     rp.VisitRepository: rentals.SqlVisitRepository,
     rp.VisitSlotRepository: rentals.SqlVisitSlotRepository,
     rp.ReviewRepository: rentals.SqlReviewRepository,
+    rp.PaymentRepository: rentals.SqlPaymentRepository,
     rp.ConversationRepository: messaging.SqlConversationRepository,
     rp.ConversationMemberRepository: messaging.SqlConversationMemberRepository,
     rp.MessageRepository: messaging.SqlMessageRepository,
@@ -56,6 +58,7 @@ _SINGLETONS: dict[type, Any] = {
     sp.FileStorage: None,  # créé paresseusement (dépend de la config)
     sp.EmailSender: None,  # créé paresseusement (dépend de la config)
     sp.RealtimePublisher: manager,
+    sp.PaymentGateway: KonnectPaymentGateway(),
 }
 
 

@@ -62,13 +62,14 @@ export class AuthService {
   }
 
   readonly isLoggedIn = computed(() => !!this.user());
-  readonly isAdmin    = computed(() => this.hasRole('ADMIN'));
-  readonly isOwner    = computed(() => this.hasRole('OWNER'));
-  readonly isSeeker   = computed(() => this.hasRole('SEEKER'));
+  readonly isAdmin = computed(() => this.hasRole('ADMIN'));
+  readonly isOwner = computed(() => this.hasRole('OWNER'));
+  readonly isSeeker = computed(() => this.hasRole('SEEKER'));
 
+  
   /** Page d'accueil selon le rôle */
   readonly homeUrl = computed(() =>
-    this.isAdmin() ? '/admin' : this.isOwner() ? '/properties/mine' : '/properties'
+    this.isAdmin() ? '/admin' : '/'
   );
 
   get token(): string | null { return this._token(); }
