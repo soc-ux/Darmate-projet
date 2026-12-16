@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { toParams } from '../../../core/http-params';
-import { AdminProperty, AdminStats, AdminUser, Page, Ref } from '../../../models';
+import { AdminProperty, AdminStats, AdminUser, Page, Payment, Ref } from '../../../models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminService {
@@ -28,6 +28,10 @@ export class AdminService {
 
   stats(): Observable<AdminStats> {
     return this.http.get<AdminStats>(`${this.u}/stats`);
+  }
+
+  payments(q: string, page: number, status?: string, size = 15): Observable<Page<Payment>> {
+    return this.http.get<Page<Payment>>(`${this.u}/payments`, { params: toParams({ q, page, status, size }) });
   }
 
   settings(): Observable<Record<string, string>> {

@@ -1,32 +1,11 @@
-<!-- <h1>Demandes de location</h1>
-<div class="row"><button [class.alt]="box() !== 'sent'" (click)="setBox('sent')">Envoyées</button><button [class.alt]="box() !== 'received'" (click)="setBox('received')">Reçues</button></div>
-@for (r of items(); track r.id) {
-  <div class="card item"><b><a [routerLink]="['/properties', r.property?.id]">{{ r.property?.title ?? 'Demande n°' + r.id }}</a></b> <span class="tag">{{ r.status | statusLabel }}</span>
-    <p>{{ r.message }}</p>
-    <div class="row">
-      @if (box() === 'received' && r.status === 'PENDING') { <button (click)="setStatus(r, 'ACCEPTED')">Accepter</button><button class="alt" (click)="setStatus(r, 'REJECTED')">Refuser</button> }
-      @if (box() === 'sent' && r.status === 'ACCEPTED') { <button (click)="confirm(r)">Confirmer la location</button> }
-      @if (box() === 'sent' && r.status === 'PENDING') { <button class="alt" (click)="setStatus(r, 'CANCELLED')">Annuler</button> }
-    </div></div>
-} @empty { <p>Aucune demande pour le moment.</p> } -->
-
 <div class="wrap">
   <header class="top">
     <span class="deco" aria-hidden="true"><app-icon name="key" [size]="200" /></span>
     <div class="intro">
       <p class="eyebrow"><span class="bubble"><app-icon name="file" [size]="15" /></span> Suivi</p>
-      <h1>Demandes de location</h1>
       <h1>{{ heading() }}</h1>
-<p class="sub">{{ box() === 'sent' ? 'Suivez l’avancement de vos demandes.' : 'Répondez aux demandes reçues pour vos annonces.' }}</p>
-      @if (items().length) {
-      <div class="stats">
-        <span><app-icon name="file" [size]="15" /> <b>{{ items().length }}</b> demande{{ items().length > 1 ? 's' : ''
-          }}</span>
-        <span><app-icon name="clock" [size]="15" /> <b>{{ pending() }}</b> en attente</span>
-        <span><app-icon name="check" [size]="15" /> <b>{{ accepted() }}</b> acceptée{{ accepted() > 1 ? 's' : ''
-          }}</span>
-      </div>
-      }
+      <p class="sub">{{ box() === 'sent' ? 'Suivez vos demandes et confirmez par paiement.' : 'Demandes reçues pour vos annonces.' }}</p>
+     
     </div>
     @if (both()) {
     <div class="tabs" role="tablist">
@@ -40,6 +19,13 @@
 
   @if (loading()) {
   <div class="list">@for (s of skeletons; track s) { <div class="sk"></div> }</div>
+  } @else if (loadError()) {
+  <div class="empty">
+    <span class="orb"><app-icon name="alert" [size]="30" /></span>
+    <h2>Erreur de chargement</h2>
+    <p>{{ loadError() }}</p>
+    <button type="button" class="solid" (click)="load()">Réessayer</button>
+  </div>
   } @else if (items().length) {
   @if (counts().length > 1) {
   <div class="chips" role="group" aria-label="Filtrer par statut">
@@ -52,8 +38,8 @@
     @for (r of visible(); track r.id; let i = $index) {
     <article class="card" [style.--i]="i">
       <div class="media">
-        @if (r.property; as pr) {
-        <a class="photo" [routerLink]="['/properties', pr.id]" [attr.aria-label]="'Voir ' + pr.title">
+        @if (propId(r); as pid) {
+        <a class="photo" [routerLink]="['/properties', pid]" [attr.aria-label]="'Voir ' + propTitle(r)">
           @if (cover(r); as src) { <img [src]="src" alt="" loading="lazy" decoding="async"> } @else { <span
             class="ph"><app-icon name="home" [size]="36" /></span> }
         </a>
@@ -63,18 +49,28 @@
         <div class="row1">
           <span class="st" [attr.data-s]="r.status">{{ r.status | statusLabel }}</span>
           @if (r.group_id) { <span class="grp"><app-icon name="users" [size]="13" /> En groupe</span> }
+          @if (r.ticket_number) { <span class="tkt"><app-icon name="receipt" [size]="13" /> {{ r.ticket_number }}</span> }
           <small class="ref">Demande n°{{ r.id }}</small>
         </div>
-        @if (r.property; as pr) {
-        <a [routerLink]="['/properties', pr.id]">
-          <h3>{{ pr.title }}</h3>
+
+        @if (propId(r); as pid) {
+        <a [routerLink]="['/properties', pid]">
+          <h3>{{ propTitle(r) }}</h3>
         </a>
+        } @else { <h3>{{ propTitle(r) }}</h3> }
+
         <p class="meta">
-          @if (pr.city_name) { <span><app-icon name="pin" [size]="14" /> {{ pr.city_name }}</span> }
-          <span><app-icon name="tag" [size]="14" /> {{ pr.price | number: '1.0-0' }} DT / mois</span>
+          @if (propCity(r); as city) { <span><app-icon name="pin" [size]="14" /> {{ city }}</span> }
+          @if (propPrice(r); as price) { <span><app-icon name="tag" [size]="14" /> {{ price | number: '1.0-0' }} DT / mois</span> }
+          @if (box() === 'received' && r.applicant_label) { <span><app-icon name="users" [size]="14" /> {{ r.applicant_label }}</span> }
         </p>
-        } @else { <h3>Demande n°{{ r.id }}</h3> }
+
         @if (r.message) { <blockquote>{{ r.message }}</blockquote> }
+
+        @if (box() === 'received' && r.status === 'ACCEPTED') {
+          <p class="pay-wait"><app-icon name="clock" [size]="14" /> En attente du paiement locataire (commission 5 %)</p>
+        }
+
         <div class="actions">
           @if (box() === 'received' && r.status === 'PENDING') {
           <button type="button" class="ok" [disabled]="busy().includes(r.id)"
@@ -84,12 +80,18 @@
             (click)="setStatus(r, 'REJECTED', 'Demande refusée.')"><app-icon name="x" [size]="16" /> Refuser</button>
           }
           @if (box() === 'sent' && r.status === 'ACCEPTED') {
-          <button type="button" class="ok" [disabled]="busy().includes(r.id)" (click)="confirm(r)"><app-icon name="key"
-              [size]="16" /> Confirmer la location</button>
+          <button type="button" class="ok" [disabled]="busy().includes(r.id)" (click)="openPayment(r)">
+            <app-icon name="card" [size]="16" /> Payer et confirmer
+          </button>
           }
           @if (box() === 'sent' && r.status === 'PENDING') {
           <button type="button" class="no" [disabled]="busy().includes(r.id)"
             (click)="setStatus(r, 'CANCELLED', 'Demande annulée.')">Annuler la demande</button>
+          }
+          @if (r.status === 'CONFIRMED' && r.payment_id) {
+          <a class="tkt-btn" [routerLink]="['/payments', r.payment_id, 'ticket']">
+            <app-icon name="receipt" [size]="16" /> Voir le ticket ({{ r.ticket_number || 'Reçu' }})
+          </a>
           }
         </div>
       </div>
@@ -103,10 +105,54 @@
   <div class="empty">
     <span class="orb"><span class="ring"></span><span class="ring r2"></span><app-icon name="file" [size]="30" /></span>
     <h2>{{ box() === 'sent' ? 'Aucune demande envoyée' : 'Aucune demande reçue' }}</h2>
-    <p>{{ box() === 'sent' ? 'Trouvez un logement qui vous plaît et envoyez votre première demande.' : 'Les demandes de
-      location pour vos annonces apparaîtront ici.' }}</p>
+    <p>{{ box() === 'sent' ? 'Trouvez un logement qui vous plaît et envoyez votre première demande.' : 'Les demandes de location pour vos annonces apparaîtront ici.' }}</p>
     @if (box() === 'sent') { <a class="solid" routerLink="/properties">Parcourir les logements <app-icon name="right"
         [size]="16" /></a> }
   </div>
   }
 </div>
+
+@if (payModalReq(); as req) {
+  <div class="modal-backdrop" (click)="closePayment()">
+    <section class="pay-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Confirmation et paiement Konnect">
+      <header class="pm-head">
+        <div>
+          <p class="pm-eyebrow"><app-icon name="card" [size]="15" /> Paiement sécurisé Konnect</p>
+          <h2>Confirmer votre location</h2>
+        </div>
+        <button type="button" class="pm-close" (click)="closePayment()" aria-label="Fermer"><app-icon name="x" [size]="18" /></button>
+      </header>
+
+      @if (payLoading()) {
+        <div class="pm-loading">Calcul du montant…</div>
+      } @else {
+        @if (payPreview(); as pv) {
+          <div class="pm-body">
+            <div class="pm-prop">
+              <strong>{{ pv.property_title }}</strong>
+              @if (pv.property_city) { <span>{{ pv.property_city }}</span> }
+            </div>
+
+            <div class="pm-lines">
+              <div><span>Loyer (1er mois)</span><b>{{ pv.rent_amount | number: '1.2-2' }} {{ pv.currency }}</b></div>
+              <div><span>Frais supplémentaires locataire</span><b class="free">0,00 {{ pv.currency }}</b></div>
+              <div class="pm-total"><span>Total à payer aujourd’hui</span><strong>{{ pv.total_amount | number: '1.2-2' }} {{ pv.currency }}</strong></div>
+            </div>
+
+            <p class="pm-note">
+              <app-icon name="shield" [size]="15" />
+              0 DT de frais locataire • Ticket généré après paiement
+            </p>
+
+            <div class="pm-actions">
+              <button type="button" class="ok" [disabled]="paying()" (click)="startKonnectPayment()">
+                <app-icon name="card" [size]="16" /> {{ paying() ? 'Redirection vers Konnect…' : 'Payer avec Konnect →' }}
+              </button>
+              <button type="button" class="pm-cancel" [disabled]="paying()" (click)="closePayment()">Annuler</button>
+            </div>
+          </div>
+        }
+      }
+    </section>
+  </div>
+}

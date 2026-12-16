@@ -61,10 +61,26 @@ class CreateRentalRequest:
 
 
 class RentalViews:
-    def __init__(self, props: ports.PropertyRepository, groups: ports.GroupRepository, directory: UserDirectory) -> None:
+    def __init__(
+        self,
+        props: ports.PropertyRepository,
+        groups: ports.GroupRepository,
+        directory: UserDirectory,
+        cities: ports.CityRepository,
+        images: ports.PropertyImageRepository,
+        payments: ports.PaymentRepository,
+    ) -> None:
         self.props, self.groups, self.directory = props, groups, directory
+        self.cities, self.images, self.payments = cities, images, payments
 
     def build(self, reqs: list[e.RentalRequest]) -> list[RentalRequestView]:
+        if not reqs:
+            return []
+        city_names = {c.id: c.name for c in self.cities.list_all()}
+        prop_ids = list({r.property_id for r in reqs})
+        imgs = self.images.list_for_properties(prop_ids)
+        req_ids = [r.id for r in reqs if r.id is not None]
+        pay_map = self.payments.list_for_rentals(req_ids)
         out = []
         for r in reqs:
             prop = self.props.get(r.property_id)
@@ -73,7 +89,25 @@ class RentalViews:
                 label = f"Groupe « {g.name} »" if g else "Groupe"
             else:
                 label = self.directory.name_of(r.applicant_user_id)
-            out.append(RentalRequestView(r, prop.title if prop else "", label))
+            cover = None
+            prop_imgs = imgs.get(r.property_id, [])
+            if prop_imgs:
+                raw_path = prop_imgs[0].path
+                cover = raw_path if raw_path.startswith(("http", "/media/")) else f"/media/{raw_path.lstrip('/')}"
+            req_payments = pay_map.get(r.id or 0, [])
+            paid = next((p for p in req_payments if p.status.value == "PAID"), None)
+            latest_pay = paid or (req_payments[0] if req_payments else None)
+            out.append(RentalRequestView(
+                request=r,
+                property_title=prop.title if prop else "",
+                applicant_label=label,
+                property_price=prop.price if prop else None,
+                property_city=city_names.get(prop.city_id, "") if prop else None,
+                property_cover=cover,
+                payment_id=latest_pay.id if latest_pay else None,
+                payment_status=latest_pay.status.value if latest_pay else None,
+                ticket_number=paid.ticket_number if paid else None,
+            ))
         return out
 
 

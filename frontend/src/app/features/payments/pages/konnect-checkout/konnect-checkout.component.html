@@ -1,0 +1,162 @@
+<div class="wrap">
+  <article class="checkout-card">
+    <header class="k-head">
+      <div class="k-brand">
+        <span class="k-dot">K</span>
+        <strong>Konnect</strong>
+      </div>
+      <span class="sandbox-tag">Paiement sécurisé</span>
+    </header>
+
+    @if (preview(); as p) {
+      <div class="order-box">
+        <div class="order-title">
+          <strong>{{ p.property_title }}</strong>
+          @if (p.property_city) { <span>{{ p.property_city }}</span> }
+        </div>
+        <div class="amount-box">
+          <b>{{ p.total_amount | number: '1.2-2' }} {{ p.currency }}</b>
+          <span class="no-fee">0 DT frais</span>
+        </div>
+      </div>
+    }
+
+    <div class="method-tabs" role="tablist">
+      <button type="button" role="tab" [class.on]="method() === 'bank_card'" (click)="method.set('bank_card')">
+        <app-icon name="card" [size]="15" /> Carte
+      </button>
+      <button type="button" role="tab" [class.on]="method() === 'e-DINAR'" (click)="method.set('e-DINAR')">
+        e-DINAR
+      </button>
+      <button type="button" role="tab" [class.on]="method() === 'wallet'" (click)="method.set('wallet')">
+        Wallet
+      </button>
+    </div>
+
+    @if (method() === 'bank_card') {
+      <form class="pay-form" [formGroup]="cardForm" (ngSubmit)="pay()">
+        <label>
+          Titulaire
+          <input type="text" formControlName="holderName" placeholder="Nom sur la carte" autocomplete="cc-name" />
+          @if (cardForm.controls.holderName.touched && cardForm.controls.holderName.invalid) {
+            <small class="err">Champ requis</small>
+          }
+        </label>
+
+        <label>
+          <span class="lbl-row">
+            <span>Numéro de carte</span>
+            @if (cardBrand()) { <span class="brand-pill">{{ cardBrand() }}</span> }
+          </span>
+          <input type="text" inputmode="numeric" maxlength="19" formControlName="cardNumber"
+                 (input)="formatCardNumber($event)" placeholder="4532 1234 5678 9012" autocomplete="cc-number" />
+          @if (cardForm.controls.cardNumber.touched && cardForm.controls.cardNumber.invalid) {
+            <small class="err">16 chiffres requis</small>
+          }
+        </label>
+
+        <div class="grid-2">
+          <label>
+            Expiration
+            <input type="text" inputmode="numeric" maxlength="5" formControlName="expiry"
+                   (input)="formatExpiry($event)" placeholder="MM/AA" autocomplete="cc-exp" />
+            @if (cardForm.controls.expiry.touched && cardForm.controls.expiry.invalid) {
+              <small class="err">MM/AA</small>
+            }
+          </label>
+
+          <label>
+            CVV
+            <input [type]="showSecret() ? 'text' : 'password'" inputmode="numeric" maxlength="4"
+                   formControlName="cvv" placeholder="123" autocomplete="cc-csc" />
+            @if (cardForm.controls.cvv.touched && cardForm.controls.cvv.invalid) {
+              <small class="err">3-4 chiffres</small>
+            }
+          </label>
+        </div>
+
+        <label>
+          Mot de passe / OTP 3DS
+          <input [type]="showSecret() ? 'text' : 'password'" formControlName="password3ds"
+                 placeholder="••••••" />
+          @if (cardForm.controls.password3ds.touched && cardForm.controls.password3ds.invalid) {
+            <small class="err">4 caractères min.</small>
+          }
+        </label>
+
+        <label class="chk">
+          <input type="checkbox" [checked]="showSecret()" (change)="showSecret.set(!showSecret())" />
+          Afficher les codes
+        </label>
+
+        <button type="submit" class="btn-pay" [disabled]="busy() || !paymentRef">
+          <app-icon name="shield" [size]="16" />
+          {{ busy() ? 'Traitement…' : ('Payer' + (preview() ? ' ' + (preview()!.total_amount | number:'1.2-2') + ' DT' : '')) }}
+        </button>
+      </form>
+    } @else if (method() === 'e-DINAR') {
+      <form class="pay-form" [formGroup]="edinarForm" (ngSubmit)="pay()">
+        <label>
+          N° carte e-DINAR
+          <input type="text" inputmode="numeric" maxlength="19" formControlName="cardNumber"
+                 (input)="formatCardNumber($event)" placeholder="6045 1234 5678 9012" />
+          @if (edinarForm.controls.cardNumber.touched && edinarForm.controls.cardNumber.invalid) {
+            <small class="err">Numéro invalide</small>
+          }
+        </label>
+
+        <label>
+          Code PIN
+          <input [type]="showSecret() ? 'text' : 'password'" inputmode="numeric" maxlength="8"
+                 formControlName="pin" placeholder="••••" />
+          @if (edinarForm.controls.pin.touched && edinarForm.controls.pin.invalid) {
+            <small class="err">PIN requis</small>
+          }
+        </label>
+
+        <label class="chk">
+          <input type="checkbox" [checked]="showSecret()" (change)="showSecret.set(!showSecret())" />
+          Afficher le PIN
+        </label>
+
+        <button type="submit" class="btn-pay" [disabled]="busy() || !paymentRef">
+          <app-icon name="shield" [size]="16" />
+          {{ busy() ? 'Traitement…' : 'Payer avec e-DINAR' }}
+        </button>
+      </form>
+    } @else {
+      <form class="pay-form" [formGroup]="walletForm" (ngSubmit)="pay()">
+        <label>
+          Téléphone ou e-mail
+          <input type="text" formControlName="account" placeholder="+216 22 000 000" />
+          @if (walletForm.controls.account.touched && walletForm.controls.account.invalid) {
+            <small class="err">Identifiant requis</small>
+          }
+        </label>
+
+        <label>
+          Mot de passe
+          <input [type]="showSecret() ? 'text' : 'password'" formControlName="password" placeholder="••••••" />
+          @if (walletForm.controls.password.touched && walletForm.controls.password.invalid) {
+            <small class="err">4 caractères min.</small>
+          }
+        </label>
+
+        <label class="chk">
+          <input type="checkbox" [checked]="showSecret()" (change)="showSecret.set(!showSecret())" />
+          Afficher le mot de passe
+        </label>
+
+        <button type="submit" class="btn-pay" [disabled]="busy() || !paymentRef">
+          <app-icon name="shield" [size]="16" />
+          {{ busy() ? 'Traitement…' : 'Payer avec Wallet' }}
+        </button>
+      </form>
+    }
+
+    <div class="foot-actions">
+      <button type="button" class="btn-cancel" [disabled]="busy() || !paymentRef" (click)="fail()">Annuler</button>
+      <a class="back" routerLink="/rental-requests">Retour</a>
+    </div>
+  </article>
+</div>

@@ -83,15 +83,13 @@ export class HeaderComponent {
   auth = inject(AuthService);
   private notifs = inject(NotificationService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  open = signal(false); userMenuOpen = signal(false); unread = signal(0);
+  open = signal(false); userMenuOpen = signal(false); unread = this.notifs.unreadCount;
   private router = inject(Router);
 
   constructor() {
     effect(() => {
       const logged = this.auth.isLoggedIn();
-      untracked(() => logged
-        ? this.notifs.list(true).subscribe({ next: r => this.unread.set(r.unread_count), error: () => this.unread.set(0) })
-        : this.unread.set(0));
+      untracked(() => logged ? this.notifs.startPolling() : this.notifs.reset());
     });
   }
   initial(): string { const u = this.auth.user(); return (u?.first_name ?? u?.email ?? '?').charAt(0).toUpperCase(); }

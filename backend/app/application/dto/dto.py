@@ -144,6 +144,50 @@ class RentalRequestView:
     request: e.RentalRequest
     property_title: str
     applicant_label: str
+    property_price: Decimal | None = None
+    property_city: str | None = None
+    property_cover: str | None = None
+    payment_id: int | None = None
+    payment_status: str | None = None
+    ticket_number: str | None = None
+
+
+@dataclass
+class PaymentView:
+    payment: e.Payment
+    property_title: str
+    property_city: str
+    property_address: str | None
+    payer_name: str
+    payer_email: str
+    owner_name: str
+    owner_email: str
+    applicant_label: str
+    is_group: bool = False
+
+
+@dataclass
+class PaymentPreview:
+    rental_request_id: int
+    property_id: int
+    property_title: str
+    property_city: str
+    rent_amount: Decimal
+    tenant_fee: Decimal
+    total_amount: Decimal
+    commission_rate: Decimal
+    platform_commission: Decimal
+    owner_net_amount: Decimal
+    currency: str = "TND"
+    konnect_simulation_mode: bool = False
+
+
+@dataclass
+class PaymentInitView:
+    view: PaymentView
+    pay_url: str
+    payment_ref: str
+    is_sandbox_simulation: bool = False
 
 
 @dataclass

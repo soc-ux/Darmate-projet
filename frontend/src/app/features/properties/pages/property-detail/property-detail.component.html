@@ -212,17 +212,37 @@
           </div>
 
           @if (tab() === 'rent') {
-            @if (sentRent()) {
+            @if (existingRental(); as er) {
+              <div class="done">
+                <app-icon [name]="er.status === 'CONFIRMED' ? 'check' : 'clock'" [size]="30" />
+                @if (er.status === 'ACCEPTED') {
+                  <h3>Demande acceptée !</h3>
+                  <p>Finalisez votre location en payant le 1er mois via Konnect (0 DT de frais).</p>
+                  <a class="cta" routerLink="/rental-requests"><app-icon name="card" [size]="17" /> Payer et confirmer</a>
+                } @else if (er.status === 'CONFIRMED') {
+                  <h3>Location confirmée</h3>
+                  <p>Votre paiement a été validé pour ce logement.</p>
+                  @if (er.payment_id) {
+                    <a class="cta" [routerLink]="['/payments', er.payment_id, 'ticket']"><app-icon name="receipt" [size]="17" /> Voir mon ticket</a>
+                  } @else {
+                    <a class="link" routerLink="/rental-requests">Voir mes demandes</a>
+                  }
+                } @else {
+                  <h3>Demande déjà envoyée</h3>
+                  <p>Votre demande n°{{ er.id }} est en attente de validation par le propriétaire.</p>
+                  <a class="link" routerLink="/rental-requests">Suivre ou annuler ma demande</a>
+                }
+              </div>
+            } @else if (sentRent()) {
               <div class="done"><app-icon name="check" [size]="30" /><h3>Demande envoyée !</h3><p>Le propriétaire va l’examiner.</p>
-                <a class="link" routerLink="/rental-requests">Suivre mes demandes</a>
-                <button type="button" class="alt" (click)="sentRent.set(false)">Nouvelle demande</button></div>
+                <a class="link" routerLink="/rental-requests">Suivre mes demandes</a></div>
             } @else {
               <form [formGroup]="rentalForm" (ngSubmit)="requestRental()">
                 <label>Votre message
                   <textarea formControlName="message" rows="4" placeholder="Présentez-vous, parlez de votre projet…"></textarea></label>
                 @if (rentalForm.controls.message.touched && rentalForm.controls.message.invalid) { <small class="e">Écrivez au moins 10 caractères.</small> }
                 <label>Date d’emménagement souhaitée<input type="date" formControlName="desired_move_in" [min]="today"></label>
-                <button type="submit" class="cta"><app-icon name="send" [size]="18" /> Envoyer ma demande</button>
+                <button type="submit" class="cta" [disabled]="sendingRent()"><app-icon name="send" [size]="18" /> {{ sendingRent() ? 'Envoi…' : 'Envoyer ma demande' }}</button>
               </form>
             }
           } @else {

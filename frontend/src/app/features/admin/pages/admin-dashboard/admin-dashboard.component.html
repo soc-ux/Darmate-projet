@@ -58,6 +58,19 @@
           }
         }
       </button>
+
+      @if (!sidebarCollapsed()) { <p class="sb-group">Traçabilité & Audit</p> }
+      <button type="button" class="sb-item" [class.active]="section() === 'payments'" (click)="openSection('payments')"
+              [title]="sidebarCollapsed() ? 'Journal des paiements' : ''">
+        <span class="sb-ic"><app-icon name="receipt" [size]="18" /></span>
+        @if (!sidebarCollapsed()) {
+          <span class="sb-lbl">Journal des paiements</span>
+          @if (stats(); as st) {
+            <span class="sb-badge">{{ st.paid_payments ?? 0 }}</span>
+          }
+        }
+      </button>
+
       <a class="sb-item" routerLink="/profile" [title]="sidebarCollapsed() ? 'Mon profil' : ''">
         <span class="sb-ic"><app-icon name="sliders" [size]="18" /></span>
         @if (!sidebarCollapsed()) { <span class="sb-lbl">Mon profil</span> }
@@ -100,6 +113,11 @@
       </div>
 
       <div class="tb-right">
+        @if (section() === 'payments') {
+          <span class="live-pill">
+            <span class="live-dot"></span> Lecture seule · Audit
+          </span>
+        }
         @if (pendingCount() > 0 && section() !== 'properties') {
           <button type="button" class="alert-cta" (click)="openSection('properties', 'PENDING')">
             <app-icon name="clock" [size]="15" /> {{ pendingCount() }} annonce{{ pendingCount() > 1 ? 's' : '' }} à valider
@@ -179,6 +197,10 @@
               <span class="mini-ic"><app-icon name="message" [size]="17" /></span>
               <div><b>{{ st.messages_7d }}</b><small>Messages (7 jours)</small></div>
             </div>
+            <button type="button" class="mini-cell clickable" (click)="openSection('payments')">
+              <span class="mini-ic"><app-icon name="card" [size]="17" /></span>
+              <div><b>{{ (st.platform_commission_total ?? 0) | number: '1.2-2' }} DT</b><small>Commissions DarMate (5 %) · {{ st.paid_payments ?? 0 }} paiement{{ (st.paid_payments ?? 0) > 1 ? 's' : '' }} →</small></div>
+            </button>
           </section>
 
           <!-- Analytics Breakdown Row -->
@@ -534,6 +556,192 @@
 
           @if (users(); as up) {
             <app-pagination [page]="up.page" [total]="up.total" [size]="up.size" (pageChange)="goUserPage($event)" />
+          }
+        </section>
+      }
+
+      <!-- ==================== PAYMENT AUDIT TRAIL (READ-ONLY) ==================== -->
+      @if (section() === 'payments') {
+        @if (stats(); as st) {
+          <section class="audit-kpis" aria-label="Synthèse financière">
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-lbl">Transactions validées</span>
+                <span class="kpi-ic"><app-icon name="check" [size]="17" /></span>
+              </div>
+              <div class="kpi-val">{{ st.paid_payments ?? 0 }}</div>
+              <div class="kpi-foot"><span>Paiements confirmés via Konnect</span></div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-lbl">Volume brut locataires</span>
+                <span class="kpi-ic blue"><app-icon name="card" [size]="17" /></span>
+              </div>
+              <div class="kpi-val">{{ (st.gross_payment_volume ?? 0) | number: '1.2-2' }} <small class="unit">DT</small></div>
+              <div class="kpi-foot"><span>0 DT de frais locataire</span></div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-lbl">Commissions DarMate (5 %)</span>
+                <span class="kpi-ic amber"><app-icon name="chart" [size]="17" /></span>
+              </div>
+              <div class="kpi-val">{{ (st.platform_commission_total ?? 0) | number: '1.2-2' }} <small class="unit">DT</small></div>
+              <div class="kpi-foot"><span>Prélevées sur le 1er mois</span></div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-lbl">Net propriétaires (95 %)</span>
+                <span class="kpi-ic"><app-icon name="shield" [size]="17" /></span>
+              </div>
+              <div class="kpi-val">{{ ((st.gross_payment_volume ?? 0) - (st.platform_commission_total ?? 0)) | number: '1.2-2' }} <small class="unit">DT</small></div>
+              <div class="kpi-foot"><span>Traçabilité directe P2P</span></div>
+            </article>
+          </section>
+        }
+
+        <section class="panel">
+          <div class="audit-notice">
+            <app-icon name="shield" [size]="16" />
+            <span>
+              <strong>Journal d'audit en lecture seule</strong> — Historique immuable des transactions entre étudiants (locataires) et propriétaires pour le suivi et la sécurité.
+            </span>
+          </div>
+
+          <div class="toolbar">
+            <div class="chips" role="group" aria-label="Filtrer par statut de paiement">
+              <button type="button" class="chip" [class.on]="paymentStatus() === ''" (click)="setPaymentStatusFilter('')">Tous</button>
+              <button type="button" class="chip" [class.on]="paymentStatus() === 'PAID'" (click)="setPaymentStatusFilter('PAID')">Payés</button>
+              <button type="button" class="chip" [class.on]="paymentStatus() === 'PENDING'" (click)="setPaymentStatusFilter('PENDING')">En attente</button>
+              <button type="button" class="chip" [class.on]="paymentStatus() === 'FAILED'" (click)="setPaymentStatusFilter('FAILED')">Échoués</button>
+              <button type="button" class="chip" [class.on]="paymentStatus() === 'CANCELLED'" (click)="setPaymentStatusFilter('CANCELLED')">Annulés</button>
+            </div>
+
+            <div class="search-bar">
+              <app-icon name="search" [size]="16" />
+              <input [(ngModel)]="paymentQuery" placeholder="Ticket, commande, réf. Konnect, étudiant, propriétaire…" (keyup.enter)="paymentPage.set(1); loadPayments()" />
+              <button type="button" class="btn-search" (click)="paymentPage.set(1); loadPayments()" [disabled]="loading()">Rechercher</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table audit-table">
+              <thead>
+                <tr>
+                  <th>Date & Réf.</th>
+                  <th>Étudiant (Locataire)</th>
+                  <th>Propriétaire</th>
+                  <th>Logement</th>
+                  <th>Flux financier</th>
+                  <th>Statut</th>
+                  <th class="right">Traçabilité</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of payments()?.items ?? []; track p.id) {
+                  <tr [class.selected-row]="selectedPayment()?.id === p.id">
+                    <td>
+                      <div class="audit-date">{{ (p.paid_at || p.created_at) ? ((p.paid_at || p.created_at) | date: 'dd/MM/yyyy HH:mm') : '—' }}</div>
+                      <div class="mono-sub">{{ p.order_id }}</div>
+                    </td>
+                    <td>
+                      <div class="user-name">{{ p.applicant_label }}</div>
+                      @if (p.is_group) { <div class="user-mail">Payé par {{ p.payer_name }}</div> }
+                      @if (p.payer_email) { <div class="user-mail">{{ p.payer_email }}</div> }
+                    </td>
+                    <td>
+                      <div class="user-name">{{ p.owner_name }}</div>
+                      @if (p.owner_email) { <div class="user-mail">{{ p.owner_email }}</div> }
+                    </td>
+                    <td>
+                      <a class="prop-link" [routerLink]="['/properties', p.property_id]">{{ p.property_title }}</a>
+                      <div class="user-mail">{{ p.property_city || '—' }} · Demande #{{ p.rental_request_id }}</div>
+                    </td>
+                    <td>
+                      <div class="money-main">{{ p.total_amount | number: '1.2-2' }} {{ p.currency }}</div>
+                      <div class="money-split">
+                        <span class="comm">Com. -{{ p.platform_commission | number: '1.2-2' }}</span> ·
+                        <span class="net">Net {{ p.owner_net_amount | number: '1.2-2' }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="pill-pay" [attr.data-s]="p.status">{{ p.status | statusLabel }}</span>
+                      <div class="user-mail">{{ paymentMethodLabel(p.payment_method) }}</div>
+                    </td>
+                    <td class="right">
+                      <div class="user-actions">
+                        <button type="button" class="action ghost sm" (click)="inspectPayment(p)">
+                          <app-icon name="eye" [size]="14" /> {{ selectedPayment()?.id === p.id ? 'Fermer' : 'Audit' }}
+                        </button>
+                        @if (p.status === 'PAID' && p.ticket_number) {
+                          <a class="action primary sm" [routerLink]="['/payments', p.id, 'ticket']">
+                            <app-icon name="receipt" [size]="14" /> {{ p.ticket_number }}
+                          </a>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7">
+                      <div class="empty-state">
+                        <span class="empty-ic"><app-icon name="receipt" [size]="28" /></span>
+                        <h3>Aucune transaction trouvée</h3>
+                        <p>Les paiements effectués entre étudiants et propriétaires apparaîtront ici automatiquement.</p>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (selectedPayment(); as sp) {
+            <aside class="audit-drawer" aria-label="Détail de traçabilité du paiement">
+              <div class="drawer-head">
+                <div>
+                  <span class="drawer-kicker">Trace d'audit #{{ sp.id }} · Lecture seule</span>
+                  <h3>{{ sp.property_title }}</h3>
+                </div>
+                <button type="button" class="action ghost sm" (click)="selectedPayment.set(null)">
+                  <app-icon name="x" [size]="14" /> Fermer
+                </button>
+              </div>
+              <div class="drawer-grid">
+                <div class="drawer-cell">
+                  <small>Commande & Passerelle</small>
+                  <strong>{{ sp.order_id }}</strong>
+                  <span>{{ sp.provider }} · {{ paymentMethodLabel(sp.payment_method) }}</span>
+                  <span class="mono-sub">Réf. Konnect : {{ sp.konnect_payment_ref || '—' }}</span>
+                </div>
+                <div class="drawer-cell">
+                  <small>Ticket & Vérification</small>
+                  <strong>{{ sp.ticket_number || 'Non émis' }}</strong>
+                  <span class="mono-sub">Code vérif. : {{ sp.ticket_code || '—' }}</span>
+                  <span>Demande de location #{{ sp.rental_request_id }}</span>
+                </div>
+                <div class="drawer-cell">
+                  <small>Parties impliquées</small>
+                  <strong>Étudiant : {{ sp.payer_name }}</strong>
+                  <span>{{ sp.payer_email || '—' }}</span>
+                  <strong>Propriétaire : {{ sp.owner_name }}</strong>
+                  <span>{{ sp.owner_email || '—' }}</span>
+                </div>
+                <div class="drawer-cell">
+                  <small>Ventilation financière</small>
+                  <span>Loyer (1er mois) : <b>{{ sp.rent_amount | number: '1.2-2' }} {{ sp.currency }}</b></span>
+                  <span>Frais locataire : <b>{{ sp.tenant_fee | number: '1.2-2' }} {{ sp.currency }}</b></span>
+                  <span>Commission DarMate (5 %) : <b>{{ sp.platform_commission | number: '1.2-2' }} {{ sp.currency }}</b></span>
+                  <span>Net propriétaire : <b>{{ sp.owner_net_amount | number: '1.2-2' }} {{ sp.currency }}</b></span>
+                </div>
+              </div>
+            </aside>
+          }
+
+          @if (payments(); as pg) {
+            <app-pagination [page]="pg.page" [total]="pg.total" [size]="pg.size" (pageChange)="goPaymentPage($event)" />
           }
         </section>
       }

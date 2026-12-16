@@ -1,0 +1,112 @@
+<div class="wrap">
+  <div class="no-print toolbar">
+    <a class="back" routerLink="/payments"><app-icon name="left" [size]="16" /> Historique des paiements</a>
+    @if (ticket(); as t) {
+      <div class="tool-actions">
+        <button type="button" class="btn-alt" (click)="downloadHtml()">
+          <app-icon name="download" [size]="16" /> Télécharger
+        </button>
+        <button type="button" class="btn-pri" (click)="printTicket()">
+          <app-icon name="printer" [size]="16" /> Imprimer / PDF
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="sk"></div>
+  } @else if (error()) {
+    <div class="err-box">
+      <app-icon name="alert" [size]="28" />
+      <h2>{{ error() }}</h2>
+      <a class="btn-pri" routerLink="/payments">Retour aux paiements</a>
+    </div>
+  } @else {
+    @if (ticket(); as t) {
+      <article class="ticket-sheet">
+      <header class="t-head">
+        <div>
+          <p class="brand"><app-icon name="home" [size]="18" /> Dar<b>Mate</b></p>
+          <h1>Ticket de paiement</h1>
+          <p class="sub">Confirmation officielle de location • Passerelle {{ t.provider }}</p>
+        </div>
+        <div class="stamp">
+          <span class="badge-paid"><app-icon name="check" [size]="15" /> PAYÉ & CONFIRMÉ</span>
+          <strong class="tkt-num">{{ t.ticket_number }}</strong>
+          <small>Code vérif. : {{ t.ticket_code }}</small>
+        </div>
+      </header>
+
+      <div class="perforation" aria-hidden="true"></div>
+
+      <section class="info-grid">
+        <div class="info-box">
+          <h3>Logement loué</h3>
+          <p class="main-val">{{ t.property_title }}</p>
+          @if (t.property_city) { <p class="mut">{{ t.property_city }}</p> }
+          @if (t.property_address) { <p class="mut">{{ t.property_address }}</p> }
+        </div>
+
+        <div class="info-box">
+          <h3>Références Konnect</h3>
+          <p><strong>Commande :</strong> {{ t.order_id }}</p>
+          <p><strong>Réf. Konnect :</strong> {{ t.konnect_payment_ref || '—' }}</p>
+          <p><strong>Méthode :</strong> {{ methodLabel(t.payment_method) }}</p>
+          <p><strong>Date :</strong> {{ t.paid_at | date: 'dd/MM/yyyy à HH:mm' }}</p>
+        </div>
+
+        <div class="info-box">
+          <h3>Locataire</h3>
+          <p class="main-val">{{ t.applicant_label }}</p>
+          @if (t.is_group) { <p class="mut">Payé par : {{ t.tenant_name }}</p> }
+          <p class="mut">{{ t.tenant_email }}</p>
+        </div>
+
+        <div class="info-box">
+          <h3>Propriétaire</h3>
+          <p class="main-val">{{ t.owner_name }}</p>
+          <p class="mut">{{ t.owner_email }}</p>
+        </div>
+      </section>
+
+      <section class="ledger">
+        <h3>Détail financier (1er mois de loyer)</h3>
+        <table>
+          <tbody>
+            <tr>
+              <td>Loyer mensuel du logement (1er mois)</td>
+              <td class="num">{{ t.rent_amount | number: '1.2-2' }} {{ t.currency }}</td>
+            </tr>
+            <tr>
+              <td>Frais supplémentaires locataire</td>
+              <td class="num ok">0,00 {{ t.currency }}</td>
+            </tr>
+            <tr class="total">
+              <td>Total payé par le locataire</td>
+              <td class="num">{{ t.total_amount | number: '1.2-2' }} {{ t.currency }}</td>
+            </tr>
+            @if (showOwnerBreakdown()) {
+              <tr class="sep">
+                <td>Commission plateforme DarMate (5 %)</td>
+                <td class="num neg">-{{ t.platform_commission | number: '1.2-2' }} {{ t.currency }}</td>
+              </tr>
+              <tr class="net">
+                <td>Net reversé au propriétaire (95 %)</td>
+                <td class="num">{{ t.owner_net_amount | number: '1.2-2' }} {{ t.currency }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <footer class="t-foot">
+        <p>Reçu officiel DarMate • Location #{{ t.rental_request_id }} confirmée</p>
+        <div class="no-print foot-links">
+          <a routerLink="/rental-requests">Voir mes demandes de location</a>
+          <a [routerLink]="['/properties', t.property_id]">Voir le logement</a>
+        </div>
+      </footer>
+    </article>
+    }
+  }
+</div>

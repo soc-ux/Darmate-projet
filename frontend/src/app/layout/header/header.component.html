@@ -114,6 +114,7 @@
         }
         @if (auth.isSeeker() || auth.isOwner()) {
           <a routerLink="/rental-requests" routerLinkActive="on" (click)="closeAll()">Demandes</a>
+          <a routerLink="/payments" routerLinkActive="on" (click)="closeAll()">Paiements</a>
           <a routerLink="/messages" routerLinkActive="on" (click)="closeAll()">Messages</a>
         }
         @if (auth.isOwner()) {
@@ -144,6 +145,7 @@
             <div class="dropdown" role="menu">
               <p class="mail">{{ auth.user()?.email }}</p>
               <a routerLink="/profile" role="menuitem" (click)="closeAll()">Mon profil</a>
+              @if (auth.isSeeker() || auth.isOwner()) { <a routerLink="/payments" role="menuitem" (click)="closeAll()">Historique des paiements</a> }
               @if (auth.isOwner()) { <a routerLink="/properties/mine" role="menuitem" (click)="closeAll()">Mes annonces</a> }
               @if (auth.isAdmin()) { <a routerLink="/admin" role="menuitem" (click)="closeAll()">Administration</a> }
               <button type="button" class="danger" role="menuitem" (click)="logout()">Se déconnecter</button>

@@ -1,4 +1,7 @@
 import asyncio
+from pathlib import Path
+import unicodedata
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query, Response, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
@@ -55,9 +58,11 @@ def mark_read(conversation_id: int, actor: Actor = Depends(get_current_actor), u
 @router.get("/attachments/{attachment_id}")
 def download(attachment_id: int, actor: Actor = Depends(get_current_actor), usecase: uc.DownloadAttachment = Depends(provide(uc.DownloadAttachment))):
     data, att = usecase.execute(actor, attachment_id)
-    safe_name = att.original_name.replace('"', "").replace("\n", "")
+    raw_name = Path(att.original_name or "fichier").name.replace('"', "").replace("\r", "").replace("\n", "") or "fichier"
+    ascii_name = unicodedata.normalize("NFKD", raw_name).encode("ascii", "ignore").decode("ascii").strip() or "fichier"
+    disposition = f'attachment; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(raw_name)}'
     return Response(data, media_type=att.mime_type, headers={
-        "Content-Disposition": f'attachment; filename="{safe_name}"', "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+        "Content-Disposition": disposition, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
 
 
 @router.websocket("/ws")

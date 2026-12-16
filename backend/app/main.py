@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
 
@@ -14,12 +15,31 @@ from app.core.config import settings
 from app.core.exceptions import AppError
 from app.core.rate_limit import limiter
 from app.infrastructure.container import get_file_storage
+from app.infrastructure.database.base import Base
+from app.infrastructure.database.connection import engine
 from app.infrastructure.external_services.services import guess_mime
+import app.infrastructure.models  # noqa: F401
+from app.infrastructure.models.rental import PaymentModel
 from app.presentation.api.v1.router import api_router
 
 logger = logging.getLogger("darmate")
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    try:
+        Base.metadata.create_all(bind=engine, checkfirst=True)
+    except Exception:
+        logger.exception("Impossible de vérifier/créer les tables manquantes au démarrage")
+        try:
+            PaymentModel.__table__.create(bind=engine, checkfirst=True)
+        except Exception:
+            logger.exception("Impossible de vérifier/créer la table payment au démarrage")
+    yield
+
+
 app = FastAPI(title=settings.app_name, version="1.0.0",
+              lifespan=lifespan,
               docs_url=None if settings.is_production else "/docs",
               redoc_url=None if settings.is_production else "/redoc")
 app.state.limiter = limiter

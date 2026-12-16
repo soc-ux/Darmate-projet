@@ -2,10 +2,12 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from app.application.dto.dto import Actor
 from app.application.use_cases import admin as uc
-from app.domain.entities.enums import PropertyStatus, RoleName, UserStatus
+from app.application.use_cases import payments as puc
+from app.domain.entities.enums import PaymentStatus, PropertyStatus, RoleName, UserStatus
 from app.presentation import mappers
 from app.presentation.dependencies.security import provide, require_admin
 from app.presentation.schemas import admin as s
+from app.presentation.schemas import payments as spay
 from app.presentation.schemas.common import PageOut
 
 router = APIRouter(prefix="/admin", tags=["Administration"], dependencies=[Depends(require_admin)])
@@ -43,6 +45,19 @@ def moderate_property(property_id: int, body: s.PropertyModerationIn, actor: Act
 @router.get("/stats")
 def stats(actor: Actor = Depends(require_admin), usecase: uc.AdminStats = Depends(provide(uc.AdminStats))):
     return usecase.execute(actor)
+
+
+@router.get("/payments", response_model=PageOut[spay.PaymentOut])
+def admin_payments(
+    q: str | None = Query(None, max_length=100),
+    status: PaymentStatus | None = None,
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    actor: Actor = Depends(require_admin),
+    usecase: puc.ListPayments = Depends(provide(puc.ListPayments)),
+):
+    p = usecase.list_admin(actor, status, page, size, query=q)
+    return PageOut(items=[mappers.payment_out(v) for v in p.items], total=p.total, page=p.page, size=p.size)
 
 
 @router.get("/settings")

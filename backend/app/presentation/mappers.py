@@ -3,6 +3,7 @@ from app.application.dto import dto
 from app.presentation.schemas import admin as sad
 from app.presentation.schemas import auth as sa
 from app.presentation.schemas import messaging as sm
+from app.presentation.schemas import payments as spay
 from app.presentation.schemas import properties as sp
 from app.presentation.schemas import social as ss
 
@@ -42,9 +43,94 @@ def group_out(v: dto.GroupView) -> ss.GroupOut:
 
 def rental_out(v: dto.RentalRequestView) -> ss.RentalRequestOut:
     r = v.request
-    return ss.RentalRequestOut(id=r.id, property_id=r.property_id, property_title=v.property_title, applicant_label=v.applicant_label,
-                               applicant_user_id=r.applicant_user_id, group_id=r.group_id, message=r.message,
-                               desired_move_in=r.desired_move_in, status=r.status, created_at=r.created_at)
+    return ss.RentalRequestOut(
+        id=r.id,
+        property_id=r.property_id,
+        property_title=v.property_title,
+        applicant_label=v.applicant_label,
+        applicant_user_id=r.applicant_user_id,
+        group_id=r.group_id,
+        message=r.message,
+        desired_move_in=r.desired_move_in,
+        status=r.status,
+        created_at=r.created_at,
+        property_price=v.property_price,
+        property_city=v.property_city,
+        property_cover=v.property_cover,
+        payment_id=v.payment_id,
+        payment_status=v.payment_status,
+        ticket_number=v.ticket_number,
+    )
+
+
+def payment_out(v: dto.PaymentView) -> spay.PaymentOut:
+    p = v.payment
+    return spay.PaymentOut(
+        id=p.id,
+        rental_request_id=p.rental_request_id,
+        property_id=p.property_id,
+        property_title=v.property_title,
+        property_city=v.property_city,
+        property_address=v.property_address,
+        payer_id=p.payer_id,
+        payer_name=v.payer_name,
+        payer_email=v.payer_email,
+        owner_id=p.owner_id,
+        owner_name=v.owner_name,
+        owner_email=v.owner_email,
+        applicant_label=v.applicant_label,
+        is_group=v.is_group,
+        provider=p.provider,
+        konnect_payment_ref=p.konnect_payment_ref,
+        pay_url=p.pay_url,
+        order_id=p.order_id,
+        currency=p.currency,
+        rent_amount=p.rent_amount,
+        tenant_fee=p.tenant_fee,
+        total_amount=p.total_amount,
+        commission_rate=p.commission_rate,
+        platform_commission=p.platform_commission,
+        owner_net_amount=p.owner_net_amount,
+        status=p.status,
+        payment_method=p.payment_method,
+        ticket_number=p.ticket_number,
+        ticket_code=p.ticket_code,
+        paid_at=p.paid_at,
+        created_at=p.created_at,
+    )
+
+
+def ticket_out(v: dto.PaymentView) -> spay.PaymentTicketOut:
+    p = v.payment
+    return spay.PaymentTicketOut(
+        ticket_number=p.ticket_number or "",
+        ticket_code=p.ticket_code or "",
+        payment_id=p.id,
+        rental_request_id=p.rental_request_id,
+        order_id=p.order_id,
+        konnect_payment_ref=p.konnect_payment_ref,
+        provider=p.provider,
+        payment_method=p.payment_method,
+        status=p.status,
+        paid_at=p.paid_at,
+        currency=p.currency,
+        rent_amount=p.rent_amount,
+        tenant_fee=p.tenant_fee,
+        total_amount=p.total_amount,
+        commission_rate=p.commission_rate,
+        platform_commission=p.platform_commission,
+        owner_net_amount=p.owner_net_amount,
+        property_id=p.property_id,
+        property_title=v.property_title,
+        property_city=v.property_city,
+        property_address=v.property_address,
+        tenant_name=v.payer_name,
+        tenant_email=v.payer_email,
+        owner_name=v.owner_name,
+        owner_email=v.owner_email,
+        applicant_label=v.applicant_label,
+        is_group=v.is_group,
+    )
 
 
 def visit_out(v: dto.VisitView) -> ss.VisitOut:

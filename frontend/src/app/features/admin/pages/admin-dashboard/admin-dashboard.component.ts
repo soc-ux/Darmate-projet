@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth.service';
 import { ToastService } from '../../../../core/toast.service';
-import { AdminProperty, AdminStats, AdminUser, Page } from '../../../../models';
+import { AdminProperty, AdminStats, AdminUser, Page, Payment } from '../../../../models';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
 import { mediaUrls } from '../../../../shared/media-url';
@@ -29,7 +29,7 @@ export class AdminDashboardComponent implements OnInit {
   private toast = inject(ToastService);
   auth = inject(AuthService);
 
-  section = signal<'overview' | 'properties' | 'users'>('overview');
+  section = signal<'overview' | 'properties' | 'users' | 'payments'>('overview');
   sidebarCollapsed = signal(false);
   mobileNavOpen = signal(false);
   loading = signal(false);
@@ -63,6 +63,13 @@ export class AdminDashboardComponent implements OnInit {
     'Annonce non conforme aux règles DarMate',
   ];
 
+  // Payment Audit Trail (read-only)
+  payments = signal<Page<Payment> | null>(null);
+  paymentQuery = '';
+  paymentStatus = signal('');
+  paymentPage = signal(1);
+  selectedPayment = signal<Payment | null>(null);
+
   pendingCount = computed(() => this.stats()?.pending_properties ?? 0);
 
   sectionTitle = computed(() => {
@@ -70,6 +77,7 @@ export class AdminDashboardComponent implements OnInit {
       case 'overview': return "Vue d'ensemble";
       case 'properties': return 'Modération des annonces';
       case 'users': return 'Supervision des comptes';
+      case 'payments': return 'Journal des paiements';
     }
   });
 
@@ -78,6 +86,7 @@ export class AdminDashboardComponent implements OnInit {
       case 'overview': return 'Indicateurs clés, activité de la plateforme et aperçu opérationnel.';
       case 'properties': return 'Validez ou rejetez les annonces soumises par les propriétaires.';
       case 'users': return 'Consultez les membres inscrits, suspendez ou réactivez un compte.';
+      case 'payments': return 'Historique en lecture seule des paiements entre locataires et propriétaires (traçabilité et sécurité).';
     }
   });
 
@@ -117,11 +126,13 @@ export class AdminDashboardComponent implements OnInit {
     this.loadUsers();
     this.loadProperties();
     this.loadRecentProperties();
+    this.loadPayments();
   }
 
-  openSection(s: 'overview' | 'properties' | 'users', propFilter?: string): void {
+  openSection(s: 'overview' | 'properties' | 'users' | 'payments', propFilter?: string): void {
     this.section.set(s);
     this.mobileNavOpen.set(false);
+    this.selectedPayment.set(null);
     if (propFilter !== undefined) {
       this.propStatus.set(propFilter);
       this.propPage.set(1);
@@ -130,6 +141,8 @@ export class AdminDashboardComponent implements OnInit {
       this.propStatus.set('PENDING');
       this.propPage.set(1);
       this.loadProperties();
+    } else if (s === 'payments') {
+      this.loadPayments();
     }
   }
 
@@ -276,5 +289,44 @@ export class AdminDashboardComponent implements OnInit {
       },
       error: () => this.busyProps.update(l => l.filter(id => id !== p.id)),
     });
+  }
+
+  loadPayments(): void {
+    this.loading.set(true);
+    this.svc.payments(this.paymentQuery.trim(), this.paymentPage(), this.paymentStatus() || undefined, 15).subscribe({
+      next: p => { this.payments.set(p); this.loading.set(false); },
+      error: () => {
+        this.loading.set(false);
+        this.toast.show('Impossible de charger le journal des paiements.', true);
+      },
+    });
+  }
+
+  setPaymentStatusFilter(status: string): void {
+    this.paymentStatus.set(status);
+    this.paymentPage.set(1);
+    this.selectedPayment.set(null);
+    this.loadPayments();
+  }
+
+  goPaymentPage(page: number): void {
+    this.paymentPage.set(page);
+    this.selectedPayment.set(null);
+    this.loadPayments();
+  }
+
+  paymentMethodLabel(method?: string | null): string {
+    if (!method) return 'Konnect';
+    const labels: Record<string, string> = {
+      bank_card: 'Carte bancaire',
+      'e-DINAR': 'e-DINAR',
+      wallet: 'Wallet Konnect',
+      konnect: 'Konnect',
+    };
+    return labels[method] ?? method;
+  }
+
+  inspectPayment(p: Payment): void {
+    this.selectedPayment.set(this.selectedPayment()?.id === p.id ? null : p);
   }
 }
