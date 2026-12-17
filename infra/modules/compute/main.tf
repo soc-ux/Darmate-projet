@@ -301,8 +301,7 @@ resource "aws_launch_template" "backend" {
     STORAGE_BACKEND=s3
     S3_BUCKET_NAME=${var.s3_bucket_name}
     AWS_REGION=${var.aws_region}
-    EMAIL_BACKEND=${var.ses_sender_email != "" ? "ses" : "console"}
-    SES_SENDER_EMAIL=${var.ses_sender_email}
+    EMAIL_BACKEND=console
     ADMIN_EMAIL=admin@darmate.tn
     ADMIN_PASSWORD=${var.admin_password}
     ENVEOF

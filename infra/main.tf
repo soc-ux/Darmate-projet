@@ -38,14 +38,14 @@ module "storage" {
 
 # 4. Module Base de Données (RDS MySQL Multi-AZ dans les sous-réseaux DB privés)
 module "database" {
-  source                      = "./modules/database"
-  project_name                = var.project_name
-  db_subnet_ids               = module.network.db_private_subnet_ids
-  db_security_group_id        = module.security.db_sg_id # sg-db : seul le Backend peut se connecter
-  db_password                 = var.db_password          # Passé via variable sensible (terraform.tfvars)
-  db_snapshot_identifier      = var.db_snapshot_identifier
+  source                       = "./modules/database"
+  project_name                 = var.project_name
+  db_subnet_ids                = module.network.db_private_subnet_ids
+  db_security_group_id         = module.security.db_sg_id # sg-db : seul le Backend peut se connecter
+  db_password                  = var.db_password          # Passé via variable sensible (terraform.tfvars)
+  db_snapshot_identifier       = var.db_snapshot_identifier
   db_final_snapshot_identifier = var.db_final_snapshot_identifier
-  depends_on                  = [module.network, module.security]
+  depends_on                   = [module.network, module.security]
 }
 
 # 5. Module Calcul (ALB + ASG Frontend dans subnets publics + ASG Backend dans subnets privés)
@@ -65,7 +65,6 @@ module "compute" {
   db_username             = module.database.db_username
   db_password             = var.db_password
   s3_bucket_name          = module.storage.bucket_name
-  ses_sender_email        = var.ses_sender_email
   jwt_secret_key          = local.effective_jwt_secret
   admin_password          = var.admin_password
   backend_log_group_name  = local.backend_log_group
@@ -83,10 +82,4 @@ module "monitoring" {
   alb_arn_suffix   = module.compute.alb_arn_suffix
   rds_instance_id  = module.database.db_instance_id
   depends_on       = [module.compute, module.database]
-}
-
-# 7. Module E-mails transactionnels (Amazon SES)
-module "ses" {
-  source           = "./modules/ses"
-  ses_sender_email = var.ses_sender_email
 }

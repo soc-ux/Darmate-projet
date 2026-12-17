@@ -73,12 +73,6 @@ variable "s3_bucket_name" {
   description = "Nom du bucket S3 pour les medias"
 }
 
-variable "ses_sender_email" {
-  type        = string
-  description = "Email expediteur SES (vide = ConsoleEmailSender)"
-  default     = ""
-}
-
 variable "jwt_secret_key" {
   type        = string
   description = "Cle secrete JWT de l'API FastAPI"

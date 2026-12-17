@@ -62,8 +62,3 @@ output "cloudwatch_alarm_names" {
   description = "Noms des alarmes CloudWatch"
   value       = module.monitoring.alarm_names
 }
-
-output "ses_sender_email" {
-  description = "Adresse expediteur SES (vide si desactive)"
-  value       = module.ses.ses_sender_email
-}

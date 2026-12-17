@@ -35,12 +35,6 @@ variable "alert_email" {
   default     = ""
 }
 
-variable "ses_sender_email" {
-  description = "Email expediteur verifie dans Amazon SES (optionnel)"
-  type        = string
-  default     = ""
-}
-
 variable "repo_url" {
   description = "URL du depot Git de l'application DarMate"
   type        = string
