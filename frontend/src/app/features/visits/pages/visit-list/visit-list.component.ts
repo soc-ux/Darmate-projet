@@ -53,6 +53,7 @@ export class VisitListComponent implements OnInit {
   proposedCount = computed(() => this.items().filter((v) => v.status === 'PROPOSED').length);
   acceptedCount = computed(() => this.items().filter((v) => v.status === 'ACCEPTED').length);
   rejectedCount = computed(() => this.items().filter((v) => v.status === 'REJECTED').length);
+  cancelledCount = computed(() => this.items().filter((v) => v.status === 'CANCELLED').length);
   visible = computed(() => this.items().filter((v) => !this.filter() || v.status === this.filter()));
 
   ngOnInit(): void {
@@ -116,11 +117,11 @@ export class VisitListComponent implements OnInit {
       next: (updated) => {
         this.busy.update((l) => l.filter((id) => id !== v.id));
         this.rejectingFor.set(null);
+        this.proposingFor.set(null);
+        this.items.update((list) => list.map((x) => (x.id === v.id ? updated : x)));
         if (action === 'cancel') {
-          this.items.update((list) => list.filter((x) => x.id !== v.id));
           this.toast.show('Visite annulée.');
         } else {
-          this.items.update((list) => list.map((x) => (x.id === v.id ? updated : x)));
           this.toast.show(action === 'accept' ? 'Créneau confirmé.' : 'Visite refusée avec motif.');
         }
       },

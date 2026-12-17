@@ -22,8 +22,13 @@ router = APIRouter(tags=["Messagerie"])
 
 
 @router.get("/conversations", response_model=list[s.ConversationOut])
-def conversations(actor: Actor = Depends(get_current_actor), usecase: uc.ListConversations = Depends(provide(uc.ListConversations))):
-    return [mappers.conversation_out(v) for v in usecase.execute(actor)]
+def conversations(
+    shareable_only: bool = False,
+    exclude_user_id: int | None = None,
+    actor: Actor = Depends(get_current_actor),
+    usecase: uc.ListConversations = Depends(provide(uc.ListConversations)),
+):
+    return [mappers.conversation_out(v) for v in usecase.execute(actor, shareable_only=shareable_only, exclude_user_id=exclude_user_id)]
 
 
 @router.post("/conversations", response_model=dict, status_code=201)

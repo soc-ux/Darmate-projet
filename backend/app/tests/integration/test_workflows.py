@@ -108,6 +108,10 @@ def test_visits_flow(api, client, city_id, category_id):
     mod = client.post(f"{API}/visits/{vid}/slots", json={"slots": [{"starts_at": s2, "ends_at": e2}]}, headers=owner).json()
     assert mod["status"] == "PROPOSED" and not any(x["is_selected"] for x in mod["slots"])
     assert client.patch(f"{API}/visits/{vid}", json={"action": "cancel"}, headers=seeker).json()["status"] == "CANCELLED"
+    # Par défaut le calendrier exclut les annulées ; include_cancelled=true garde une trace
+    assert client.get(f"{API}/visits/calendar", headers=seeker).json() == []
+    cal_cancelled = client.get(f"{API}/visits/calendar", params={"include_cancelled": True}, headers=seeker).json()
+    assert len(cal_cancelled) == 1 and cal_cancelled[0]["id"] == vid and cal_cancelled[0]["status"] == "CANCELLED"
     # tiers sans accès ; créneau passé refusé
     _, other = api.user("o2@test.tn")
     assert client.patch(f"{API}/visits/{vid}", json={"action": "cancel"}, headers=other).status_code == 404
@@ -158,6 +162,65 @@ def test_visit_reject_with_reason_and_rebook(client, city_id, category_id):
     assert v2.status_code == 201 and v2.json()["status"] == "PROPOSED"
 
 
+def test_visit_cancel_trace_in_calendar(client, city_id, category_id):
+    def _auth_user(email, role):
+        r = client.post(
+            f"{API}/auth/register",
+            json={"email": email, "password": "Passw0rdOK", "first_name": "Test", "last_name": role, "roles": [role]},
+        )
+        assert r.status_code == 201, r.text
+        tok = client.post(f"{API}/auth/login", json={"email": email, "password": "Passw0rdOK"}).json()["access_token"]
+        return r.json()["id"], {"Authorization": f"Bearer {tok}"}
+
+    _, owner = _auth_user("owner_cancel_trace@test.tn", "OWNER")
+    _, seeker = _auth_user("seeker_cancel_trace@test.tn", "SEEKER")
+    pid = make_property(client, owner, city_id, category_id)["id"]
+
+    s1, e1 = future(days=2)
+    v1 = client.post(f"{API}/visits", json={"property_id": pid, "slots": [{"starts_at": s1, "ends_at": e1}]}, headers=seeker)
+    assert v1.status_code == 201, v1.text
+    vid = v1.json()["id"]
+
+    cancelled = client.patch(f"{API}/visits/{vid}", json={"action": "cancel"}, headers=seeker)
+    assert cancelled.status_code == 200 and cancelled.json()["status"] == "CANCELLED"
+
+    # Par défaut le calendrier exclut les annulées ; include_cancelled=true garde une trace pour les deux parties
+    assert client.get(f"{API}/visits/calendar", headers=seeker).json() == []
+    for headers in (seeker, owner):
+        cal = client.get(f"{API}/visits/calendar", params={"include_cancelled": True}, headers=headers).json()
+        assert len(cal) == 1 and cal[0]["id"] == vid and cal[0]["status"] == "CANCELLED"
+
+
+def test_shareable_conversations_exclude_owners(client):
+    def _auth_user(email, role):
+        r = client.post(
+            f"{API}/auth/register",
+            json={"email": email, "password": "Passw0rdOK", "first_name": "Test", "last_name": role, "roles": [role]},
+        )
+        assert r.status_code == 201, r.text
+        tok = client.post(f"{API}/auth/login", json={"email": email, "password": "Passw0rdOK"}).json()["access_token"]
+        return r.json()["id"], {"Authorization": f"Bearer {tok}"}
+
+    oid, _ = _auth_user("owner_share@test.tn", "OWNER")
+    _, seeker_a = _auth_user("seeker_a_share@test.tn", "SEEKER")
+    bid, _ = _auth_user("seeker_b_share@test.tn", "SEEKER")
+
+    roommate_cid = client.post(f"{API}/conversations", json={"user_id": bid}, headers=seeker_a).json()["id"]
+    owner_cid = client.post(f"{API}/conversations", json={"user_id": oid}, headers=seeker_a).json()["id"]
+    group_cid = client.post(f"{API}/groups", json={"name": "Coloc Share", "max_members": 3}, headers=seeker_a).json()["conversation_id"]
+
+    all_ids = {c["id"] for c in client.get(f"{API}/conversations", headers=seeker_a).json()}
+    assert all_ids == {roommate_cid, owner_cid, group_cid}
+
+    shareable = client.get(
+        f"{API}/conversations",
+        params={"shareable_only": True, "exclude_user_id": oid},
+        headers=seeker_a,
+    ).json()
+    shareable_ids = {c["id"] for c in shareable}
+    assert shareable_ids == {roommate_cid, group_cid}
+
+
 def test_roommate_matching_and_requests(api, client, city_id):
     aid, a = api.user("a@test.tn")
     bid, b = api.user("b@test.tn")
@@ -206,11 +269,18 @@ def test_messaging_blocking_attachments_read(api, client, city_id, category_id):
     # blocage : plus de messages
     client.post(f"{API}/users/{aid}/block", headers=b)
     assert client.post(f"{API}/conversations/{cid}/messages", json={"body": "encore"}, headers=a).status_code == 403
-    # partage d'annonce
-    _, owner = api.user("o@test.tn", ["OWNER"])
-    pid = make_property(client, owner, city_id, category_id)["id"]
+    # partage d'annonce : shareable_only exclut les propriétaires tout en gardant colocataires et groupes
+    oid, owner = api.user("o@test.tn", ["OWNER"])
+    pid = make_property(client, owner, city_id, category_id, coliving_allowed=True, max_roommates=3)["id"]
     client.delete(f"{API}/users/{aid}/block", headers=b)
     assert client.post(f"{API}/conversations/{cid}/messages", json={"property_id": pid}, headers=a).json()["property_id"] == pid
+    owner_cid = client.post(f"{API}/conversations", json={"user_id": oid}, headers=a).json()["id"]
+    grp_cid = client.post(f"{API}/groups", json={"name": "Coloc Share", "max_members": 3}, headers=a).json()["conversation_id"]
+    all_convs = client.get(f"{API}/conversations", headers=a).json()
+    assert {c["id"] for c in all_convs} >= {cid, owner_cid, grp_cid}
+    shareable = client.get(f"{API}/conversations", params={"shareable_only": True, "exclude_user_id": oid}, headers=a).json()
+    shareable_ids = {c["id"] for c in shareable}
+    assert cid in shareable_ids and grp_cid in shareable_ids and owner_cid not in shareable_ids
 
 
 def test_websocket_realtime(api, client):

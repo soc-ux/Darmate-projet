@@ -151,12 +151,13 @@ class VisitCalendar:
         start: datetime | None = None,
         end: datetime | None = None,
         include_rejected: bool = False,
+        include_cancelled: bool = False,
     ) -> list[VisitView]:
-        allowed = (
-            (VisitStatus.PROPOSED, VisitStatus.ACCEPTED, VisitStatus.REJECTED)
-            if include_rejected
-            else (VisitStatus.PROPOSED, VisitStatus.ACCEPTED)
-        )
+        allowed = {VisitStatus.PROPOSED, VisitStatus.ACCEPTED}
+        if include_rejected:
+            allowed.add(VisitStatus.REJECTED)
+        if include_cancelled:
+            allowed.add(VisitStatus.CANCELLED)
         visits = [v for v in self.visits.list_for_user(actor.id) if v.status in allowed]
         slot_map = self.slots.list_for_visits([v.id for v in visits])
         out = []
