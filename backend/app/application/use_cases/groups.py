@@ -88,7 +88,7 @@ class InviteToGroup:
             raise ConflictError("Le groupe a atteint sa taille maximale.")
         inv = self.invitations.add(e.GroupInvitation(group_id=group_id, inviter_id=actor.id, invitee_id=invitee_id))
         self.notifications.notify(invitee_id, NotificationType.GROUP_INVITATION, "Invitation à rejoindre un groupe",
-                                  f"{self.directory.name_of(actor.id)} vous invite dans « {group.name} ».", "/groups/invitations")
+                                  f"{self.directory.name_of(actor.id)} vous invite dans « {group.name} ».", "/roommates")
         self.uow.commit()
         return inv
 
@@ -128,7 +128,7 @@ class RespondGroupInvitation:
         self.notifications.notify(inv.inviter_id, NotificationType.GROUP_INVITATION,
                                   "Invitation acceptée" if accept else "Invitation refusée",
                                   f"{self.directory.name_of(actor.id)} a {'rejoint' if accept else 'décliné'} « {group.name} ».",
-                                  f"/groups/{group.id}")
+                                  "/roommates")
         self.uow.commit()
         return inv
 

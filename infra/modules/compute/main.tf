@@ -306,6 +306,7 @@ resource "aws_launch_template" "backend" {
     ADMIN_EMAIL=admin@darmate.tn
     ADMIN_PASSWORD=${var.admin_password}
     ENVEOF
+    chmod 600 "$BACK_DIR/.env"
 
     # Migration & seed idempotents sur RDS (delai aleatoire pour eviter conflit entre 2 instances)
     sleep $((RANDOM % 8))

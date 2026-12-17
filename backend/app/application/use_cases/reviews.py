@@ -40,7 +40,7 @@ class CreateReview:
         review = self.reviews.add(e.Review(rental_request_id=rental_request_id, reviewer_id=actor.id, reviewee_id=reviewee,
                                            property_id=prop.id, target_type=target, rating=rating, comment=comment))
         self.notifications.notify(reviewee, NotificationType.RENTAL_RESPONSE, "Vous avez reçu un nouvel avis",
-                                  f"Note : {rating}/5", f"/users/{reviewee}")
+                                  f"Note : {rating}/5", "/profile")
         self.audit.log(actor.id, "review.create", "review", review.id)
         self.uow.commit()
         return review
