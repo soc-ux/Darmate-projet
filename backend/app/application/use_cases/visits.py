@@ -100,10 +100,18 @@ class RespondVisit:
                  notifications: NotificationService, uow: UnitOfWork) -> None:
         self.access, self.visits, self.slots, self.notifications, self.uow = access, visits, slots, notifications, uow
 
-    def execute(self, actor: Actor, visit_id: int, action: str, slot_id: int | None = None) -> VisitView:
+    def execute(
+        self,
+        actor: Actor,
+        visit_id: int,
+        action: str,
+        slot_id: int | None = None,
+        reason: str | None = None,
+    ) -> VisitView:
         visit, prop, other_id = self.access.load(actor, visit_id)
         if visit.status in (VisitStatus.CANCELLED, VisitStatus.REJECTED):
             raise ConflictError("Cette visite est terminée.")
+        notif_body = prop.title
         if action == "accept":
             slot = self.slots.get(slot_id) if slot_id else None
             if slot is None or slot.visit_id != visit_id:
@@ -118,12 +126,17 @@ class RespondVisit:
             visit.status, title = VisitStatus.ACCEPTED, "Visite confirmée"
         elif action == "reject":
             visit.status, title = VisitStatus.REJECTED, "Visite refusée"
+            reason_clean = (reason or "").strip()
+            if reason_clean:
+                prefix = f"Motif du refus : {reason_clean}"
+                visit.note = f"{visit.note}\n{prefix}" if visit.note else prefix
+                notif_body = f"{prop.title} — Motif : {reason_clean}"
         elif action == "cancel":
             visit.status, title = VisitStatus.CANCELLED, "Visite annulée"
         else:
             raise ValidationFailedError("Action inconnue (accept, reject, cancel).")
         self.visits.update(visit)
-        self.notifications.notify(other_id, NotificationType.VISIT, title, prop.title, "/visits")
+        self.notifications.notify(other_id, NotificationType.VISIT, title, notif_body, "/visits")
         self.uow.commit()
         return VisitView(visit, prop.title, self.slots.list_for_visit(visit_id))
 
@@ -132,8 +145,19 @@ class VisitCalendar:
     def __init__(self, visits: ports.VisitRepository, slots: ports.VisitSlotRepository, props: ports.PropertyRepository) -> None:
         self.visits, self.slots, self.props = visits, slots, props
 
-    def execute(self, actor: Actor, start: datetime | None = None, end: datetime | None = None) -> list[VisitView]:
-        visits = [v for v in self.visits.list_for_user(actor.id) if v.status in (VisitStatus.PROPOSED, VisitStatus.ACCEPTED)]
+    def execute(
+        self,
+        actor: Actor,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        include_rejected: bool = False,
+    ) -> list[VisitView]:
+        allowed = (
+            (VisitStatus.PROPOSED, VisitStatus.ACCEPTED, VisitStatus.REJECTED)
+            if include_rejected
+            else (VisitStatus.PROPOSED, VisitStatus.ACCEPTED)
+        )
+        visits = [v for v in self.visits.list_for_user(actor.id) if v.status in allowed]
         slot_map = self.slots.list_for_visits([v.id for v in visits])
         out = []
         for v in visits:

@@ -149,6 +149,7 @@ class SlotsIn(BaseModel):
 class VisitActionIn(BaseModel):
     action: str = Field(pattern="^(accept|reject|cancel)$")
     slot_id: int | None = None
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class VisitOut(BaseModel):

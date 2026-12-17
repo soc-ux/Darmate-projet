@@ -29,9 +29,13 @@ h1::after{content:"";display:block;width:64px;height:3px;margin-top:.6rem;border
 .st{display:inline-flex;align-items:center;font-size:.74rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:.25rem .75rem;border-radius:999px;background:var(--soft);color:var(--mut)}
 .st[data-s=PROPOSED]{background:color-mix(in srgb,var(--acc) 20%,var(--page));color:#92400e}
 .st[data-s=ACCEPTED]{background:color-mix(in srgb,var(--pri) 14%,var(--page));color:var(--pri)}
+.st[data-s=REJECTED]{background:color-mix(in srgb,var(--rose) 14%,var(--page));color:#be123c}
 .prop-link{color:inherit;text-decoration:none}
 h3{margin:0;font:400 1.25rem/1.25 Georgia,serif}.prop-link:hover h3{color:var(--pri)}
 blockquote{margin:0;padding:.55rem .9rem;border-left:3px solid var(--pri);background:color-mix(in srgb,var(--pri) 5%,var(--page));border-radius:0 12px 12px 0;color:var(--mut);font-style:italic}
+
+.reject-box{display:flex;gap:.65rem;align-items:flex-start;padding:.75rem 1rem;border-radius:14px;border:1px solid color-mix(in srgb,var(--rose) 35%,transparent);background:color-mix(in srgb,var(--rose) 8%,var(--page));color:#be123c}
+.reject-box p{margin:.2rem 0 0;font-size:.92rem;color:var(--ink)}
 
 .slots{display:grid;gap:.55rem}
 .slot{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;padding:.7rem .95rem;border-radius:14px;border:1px solid var(--line);background:var(--page)}
@@ -42,13 +46,16 @@ blockquote{margin:0;padding:.55rem .9rem;border-left:3px solid var(--pri);backgr
 .badge-wait{font-size:.78rem;color:var(--mut)}
 
 .slot-form{display:grid;grid-template-columns:1fr 1fr auto;gap:.75rem;align-items:end;padding:.9rem;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
-.slot-form label{display:grid;gap:.3rem;font-size:.82rem;color:var(--mut);font-weight:600}
-.slot-form input{padding:.5rem .7rem;border-radius:10px;border:1px solid var(--line);background:var(--page);color:var(--ink)}
-.sf-actions{display:flex;gap:.45rem}
+.reject-form,.rebook-form{display:grid;gap:.75rem;padding:.95rem;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
+.slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.slot-form label,.reject-form label,.rebook-form label{display:grid;gap:.3rem;font-size:.82rem;color:var(--mut);font-weight:600}
+.slot-form input,.reject-form textarea,.rebook-form input{padding:.55rem .75rem;border-radius:10px;border:1px solid var(--line);background:var(--page);color:var(--ink);font:inherit}
+.err{color:#be123c;font-size:.78rem;font-weight:500}
+.sf-actions{display:flex;gap:.45rem;flex-wrap:wrap}
 
 .actions{display:flex;gap:.6rem;flex-wrap:wrap;padding-top:.2rem}
 button{cursor:pointer;display:inline-flex;gap:.4rem;align-items:center;border-radius:999px;padding:.55rem 1.15rem;font-weight:600;transition:transform .15s,filter .15s,background .15s,color .15s}
-button.sm{padding:.4rem .9rem;font-size:.86rem}
+button.sm{padding:.42rem .95rem;font-size:.86rem}
 button:hover:not(:disabled){transform:translateY(-1px)}
 button:disabled{opacity:.6;cursor:not-allowed}
 .ok{background:var(--pri);color:var(--on-pri);border:none}
@@ -56,6 +63,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .ghost:hover:not(:disabled){border-color:var(--pri);color:var(--pri)}
 .no{background:transparent;color:var(--rose);border:1px solid var(--rose)}
 .no:hover:not(:disabled){background:var(--rose);color:#fff}
+.no-solid{background:var(--rose);color:#fff;border:none}
 
 .sk{height:170px;border-radius:22px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:sh 1.2s infinite}
 .empty{display:grid;justify-items:center;gap:.5rem;text-align:center;padding:3.4rem 1.2rem;border:1px dashed var(--line);border-radius:26px}
@@ -67,4 +75,4 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 @keyframes sh{to{background-position:-200% 0}}
 @keyframes ping{from{transform:scale(1);opacity:.7}to{transform:scale(1.9);opacity:0}}
-@media(max-width:720px){.slot-form{grid-template-columns:1fr}.top{padding:1.5rem 1.2rem}}
+@media(max-width:720px){.slot-form,.slot-grid{grid-template-columns:1fr}.top{padding:1.5rem 1.2rem}}

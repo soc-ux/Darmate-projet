@@ -4,11 +4,14 @@
     <div class="intro">
       <p class="eyebrow"><span class="bubble"><app-icon name="calendar" [size]="15" /></span> Agenda</p>
       <h1>Demandes de visite</h1>
-      <p class="sub">Acceptez un créneau proposé, suggérez un autre horaire ou annulez une visite.</p>
+      <p class="sub">Acceptez un créneau proposé, refusez avec un motif ou réservez un nouvel horaire.</p>
       @if (items().length) {
         <div class="stats">
           <span><app-icon name="clock" [size]="15" /> <b>{{ proposedCount() }}</b> proposée{{ proposedCount() > 1 ? 's' : '' }}</span>
           <span><app-icon name="check" [size]="15" /> <b>{{ acceptedCount() }}</b> confirmée{{ acceptedCount() > 1 ? 's' : '' }}</span>
+          @if (rejectedCount()) {
+            <span><app-icon name="x" [size]="15" /> <b>{{ rejectedCount() }}</b> refusée{{ rejectedCount() > 1 ? 's' : '' }}</span>
+          }
         </div>
       }
     </div>
@@ -28,6 +31,9 @@
       <button type="button" class="chip" [class.on]="!filter()" (click)="filter.set('')">Toutes <small>{{ items().length }}</small></button>
       <button type="button" class="chip" [class.on]="filter() === 'PROPOSED'" (click)="filter.set('PROPOSED')">Proposées <small>{{ proposedCount() }}</small></button>
       <button type="button" class="chip" [class.on]="filter() === 'ACCEPTED'" (click)="filter.set('ACCEPTED')">Confirmées <small>{{ acceptedCount() }}</small></button>
+      @if (rejectedCount()) {
+        <button type="button" class="chip" [class.on]="filter() === 'REJECTED'" (click)="filter.set('REJECTED')">Refusées <small>{{ rejectedCount() }}</small></button>
+      }
     </div>
 
     <div class="list">
@@ -50,8 +56,22 @@
             <h3>{{ v.property_title || 'Visite' }}</h3>
           }
 
-          @if (v.note) {
-            <blockquote>{{ v.note }}</blockquote>
+          @if (userNote(v); as msg) {
+            <blockquote>{{ msg }}</blockquote>
+          }
+
+          @if (v.status === 'REJECTED') {
+            <div class="reject-box">
+              <app-icon name="alert" [size]="16" />
+              <div>
+                <strong>Visite refusée</strong>
+                @if (rejectionReason(v); as reason) {
+                  <p>Motif : {{ reason }}</p>
+                } @else {
+                  <p>Aucun motif précisé.</p>
+                }
+              </div>
+            </div>
           }
 
           <div class="slots">
@@ -62,7 +82,7 @@
                   <span>{{ formatSlot(s) }}</span>
                   @if (s.is_selected) {
                     <span class="badge-ok">Créneau retenu</span>
-                  } @else if (s.proposed_by_id === myId()) {
+                  } @else if (v.status !== 'REJECTED' && s.proposed_by_id === myId()) {
                     <span class="badge-wait">Proposé par vous · en attente</span>
                   } @else if (isPast(s)) {
                     <span class="badge-wait">Expiré</span>
@@ -81,11 +101,11 @@
             <form class="slot-form" [formGroup]="slotForm" (ngSubmit)="submitSlot(v)">
               <label>
                 Début
-                <input type="datetime-local" formControlName="starts_at" />
+                <input type="datetime-local" [min]="nowLocal" formControlName="starts_at" />
               </label>
               <label>
                 Fin
-                <input type="datetime-local" formControlName="ends_at" />
+                <input type="datetime-local" [min]="nowLocal" formControlName="ends_at" />
               </label>
               <div class="sf-actions">
                 <button type="submit" class="ok sm" [disabled]="busy().includes(v.id)">Envoyer</button>
@@ -94,19 +114,68 @@
             </form>
           }
 
+          @if (rejectingFor() === v.id) {
+            <form class="reject-form" [formGroup]="rejectForm" (ngSubmit)="submitReject(v)">
+              <label>
+                Motif du refus (visible par le client)
+                <textarea rows="2" formControlName="reason" placeholder="Ex : Indisponible à cet horaire, merci de choisir un créneau après 17h."></textarea>
+                @if (rejectForm.controls.reason.touched && rejectForm.controls.reason.invalid) {
+                  <small class="err">Indiquez la raison du refus (3 caractères minimum).</small>
+                }
+              </label>
+              <div class="sf-actions">
+                <button type="submit" class="no-solid sm" [disabled]="busy().includes(v.id)">Confirmer le refus</button>
+                <button type="button" class="ghost sm" (click)="rejectingFor.set(null)">Annuler</button>
+              </div>
+            </form>
+          }
+
+          @if (rebookingFor() === v.id) {
+            <form class="rebook-form" [formGroup]="rebookForm" (ngSubmit)="submitRebook(v)">
+              <div class="slot-grid">
+                <label>
+                  Nouveau début
+                  <input type="datetime-local" [min]="nowLocal" formControlName="starts_at" />
+                </label>
+                <label>
+                  Nouvelle fin
+                  <input type="datetime-local" [min]="nowLocal" formControlName="ends_at" />
+                </label>
+              </div>
+              <label>
+                Note pour le propriétaire (optionnel)
+                <input type="text" formControlName="note" placeholder="Ex : Disponible en fin d'après-midi" />
+              </label>
+              <div class="sf-actions">
+                <button type="submit" class="ok sm" [disabled]="busy().includes(v.id)">Réserver ce créneau</button>
+                <button type="button" class="ghost sm" (click)="rebookingFor.set(null)">Fermer</button>
+              </div>
+            </form>
+          }
+
           <div class="actions">
-            <button type="button" class="ghost" [disabled]="busy().includes(v.id)" (click)="togglePropose(v)">
-              <app-icon name="clock" [size]="16" />
-              {{ proposingFor() === v.id ? 'Masquer le formulaire' : 'Proposer un autre créneau' }}
-            </button>
-            @if (v.status === 'PROPOSED' && !isRequester(v)) {
-              <button type="button" class="no" [disabled]="busy().includes(v.id)" (click)="respond(v, 'reject')">
-                <app-icon name="x" [size]="16" /> Refuser
-              </button>
+            @if (v.status === 'REJECTED') {
+              @if (isRequester(v) && v.property_id) {
+                <button type="button" class="ok" [disabled]="busy().includes(v.id)" (click)="toggleRebook(v)">
+                  <app-icon name="calendar" [size]="16" />
+                  {{ rebookingFor() === v.id ? 'Fermer le formulaire' : 'Réserver un nouveau créneau' }}
+                </button>
+              }
             } @else {
-              <button type="button" class="no" [disabled]="busy().includes(v.id)" (click)="respond(v, 'cancel')">
-                <app-icon name="x" [size]="16" /> Annuler la visite
+              <button type="button" class="ghost" [disabled]="busy().includes(v.id)" (click)="togglePropose(v)">
+                <app-icon name="clock" [size]="16" />
+                {{ proposingFor() === v.id ? 'Masquer le formulaire' : 'Proposer un autre créneau' }}
               </button>
+              @if (v.status === 'PROPOSED' && !isRequester(v)) {
+                <button type="button" class="no" [disabled]="busy().includes(v.id)" (click)="toggleReject(v)">
+                  <app-icon name="x" [size]="16" />
+                  {{ rejectingFor() === v.id ? 'Fermer' : 'Refuser' }}
+                </button>
+              } @else {
+                <button type="button" class="no" [disabled]="busy().includes(v.id)" (click)="respond(v, 'cancel')">
+                  <app-icon name="x" [size]="16" /> Annuler la visite
+                </button>
+              }
             }
           </div>
         </article>

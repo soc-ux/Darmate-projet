@@ -69,9 +69,22 @@ def request_visit(body: s.VisitIn, actor: Actor = Depends(get_current_actor), us
 
 # Calendrier, nouveaux créneaux et réponse : communs aux deux parties de la visite (chercheur et propriétaire)
 @router.get("/calendar", response_model=list[s.VisitOut])
-def calendar(start: datetime | None = None, end: datetime | None = None, actor: Actor = Depends(get_current_actor),
-             usecase: uc.VisitCalendar = Depends(provide(uc.VisitCalendar))):
-    return [mappers.visit_out(v) for v in usecase.execute(actor, _utc(start) if start else None, _utc(end) if end else None)]
+def calendar(
+    start: datetime | None = None,
+    end: datetime | None = None,
+    include_rejected: bool = False,
+    actor: Actor = Depends(get_current_actor),
+    usecase: uc.VisitCalendar = Depends(provide(uc.VisitCalendar)),
+):
+    return [
+        mappers.visit_out(v)
+        for v in usecase.execute(
+            actor,
+            _utc(start) if start else None,
+            _utc(end) if end else None,
+            include_rejected=include_rejected,
+        )
+    ]
 
 
 @router.post("/{visit_id}/slots", response_model=s.VisitOut)
@@ -81,4 +94,4 @@ def propose_slots(visit_id: int, body: s.SlotsIn, actor: Actor = Depends(get_cur
 
 @router.patch("/{visit_id}", response_model=s.VisitOut)
 def respond(visit_id: int, body: s.VisitActionIn, actor: Actor = Depends(get_current_actor), usecase: uc.RespondVisit = Depends(provide(uc.RespondVisit))):
-    return mappers.visit_out(usecase.execute(actor, visit_id, body.action, body.slot_id))
+    return mappers.visit_out(usecase.execute(actor, visit_id, body.action, body.slot_id, reason=body.reason))

@@ -115,6 +115,49 @@ def test_visits_flow(api, client, city_id, category_id):
     assert client.post(f"{API}/visits", json={"property_id": pid, "slots": [{"starts_at": past, "ends_at": past}]}, headers=seeker).status_code == 422
 
 
+def test_visit_reject_with_reason_and_rebook(client, city_id, category_id):
+    def _auth_user(email, role):
+        r = client.post(
+            f"{API}/auth/register",
+            json={"email": email, "password": "Passw0rdOK", "first_name": "Test", "last_name": role, "roles": [role]},
+        )
+        assert r.status_code == 201, r.text
+        tok = client.post(f"{API}/auth/login", json={"email": email, "password": "Passw0rdOK"}).json()["access_token"]
+        return {"Authorization": f"Bearer {tok}"}
+
+    owner = _auth_user("owner_visit@test.tn", "OWNER")
+    seeker = _auth_user("seeker_visit@test.tn", "SEEKER")
+    pid = make_property(client, owner, city_id, category_id)["id"]
+
+    s1, e1 = future(days=2)
+    v1 = client.post(
+        f"{API}/visits",
+        json={"property_id": pid, "note": "Disponible matin", "slots": [{"starts_at": s1, "ends_at": e1}]},
+        headers=seeker,
+    )
+    assert v1.status_code == 201, v1.text
+    vid1 = v1.json()["id"]
+
+    rej = client.patch(
+        f"{API}/visits/{vid1}",
+        json={"action": "reject", "reason": "Indisponible le matin, essayez après 17h"},
+        headers=owner,
+    )
+    assert rej.status_code == 200, rej.text
+    assert rej.json()["status"] == "REJECTED"
+    assert "Motif du refus : Indisponible le matin, essayez après 17h" in (rej.json()["note"] or "")
+
+    # Par défaut le calendrier exclut les refusées ; include_rejected=true les retourne
+    assert client.get(f"{API}/visits/calendar", headers=seeker).json() == []
+    cal_hist = client.get(f"{API}/visits/calendar", params={"include_rejected": True}, headers=seeker).json()
+    assert len(cal_hist) == 1 and cal_hist[0]["id"] == vid1 and cal_hist[0]["status"] == "REJECTED"
+
+    # Le client peut réserver un nouveau créneau après le refus
+    s2, e2 = future(days=4)
+    v2 = client.post(f"{API}/visits", json={"property_id": pid, "slots": [{"starts_at": s2, "ends_at": e2}]}, headers=seeker)
+    assert v2.status_code == 201 and v2.json()["status"] == "PROPOSED"
+
+
 def test_roommate_matching_and_requests(api, client, city_id):
     aid, a = api.user("a@test.tn")
     bid, b = api.user("b@test.tn")
