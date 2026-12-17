@@ -14,8 +14,18 @@ resource "random_string" "snap_suffix" {
   upper   = false
 }
 
+data "aws_db_snapshot" "latest" {
+  count                  = var.restore_from_latest_snapshot && try(trimspace(var.db_snapshot_identifier), "") == "" ? 1 : 0
+  db_instance_identifier = "${var.project_name}-mysql"
+  snapshot_type          = "manual"
+  most_recent            = true
+}
+
 locals {
-  from_snapshot     = try(trimspace(var.db_snapshot_identifier), "") != ""
+  explicit_snap     = try(trimspace(var.db_snapshot_identifier), "")
+  auto_snap         = length(data.aws_db_snapshot.latest) > 0 ? data.aws_db_snapshot.latest[0].id : ""
+  effective_snap    = local.explicit_snap != "" ? local.explicit_snap : local.auto_snap
+  from_snapshot     = local.effective_snap != ""
   custom_final_snap = try(trimspace(var.db_final_snapshot_identifier), "")
   final_snap_id     = local.custom_final_snap != "" ? local.custom_final_snap : "${var.project_name}-mysql-final-${random_string.snap_suffix.result}"
 }
@@ -23,7 +33,7 @@ locals {
 
 resource "aws_db_instance" "mysql" {
   identifier          = "${var.project_name}-mysql"
-  snapshot_identifier = local.from_snapshot ? trimspace(var.db_snapshot_identifier) : null
+  snapshot_identifier = local.from_snapshot ? local.effective_snap : null
 
 
   engine         = "mysql"

@@ -55,3 +55,9 @@ variable "db_final_snapshot_identifier" {
   description = "Nom du snapshot final créé automatiquement lors du destroy"
   default     = ""
 }
+
+variable "restore_from_latest_snapshot" {
+  type        = bool
+  description = "Restaurer automatiquement depuis le dernier snapshot manuel RDS s'il existe"
+  default     = true
+}

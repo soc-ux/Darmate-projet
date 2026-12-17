@@ -59,3 +59,9 @@ variable "db_final_snapshot_identifier" {
   type        = string
   default     = ""
 }
+
+variable "restore_from_latest_snapshot" {
+  description = "Restaurer automatiquement le dernier snapshot RDS manuel lors du terraform apply"
+  type        = bool
+  default     = true
+}

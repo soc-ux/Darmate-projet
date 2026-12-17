@@ -45,6 +45,7 @@ module "database" {
   db_password                  = var.db_password          # Passé via variable sensible (terraform.tfvars)
   db_snapshot_identifier       = var.db_snapshot_identifier
   db_final_snapshot_identifier = var.db_final_snapshot_identifier
+  restore_from_latest_snapshot = var.restore_from_latest_snapshot
   depends_on                   = [module.network, module.security]
 }
 
