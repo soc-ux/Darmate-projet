@@ -1,0 +1,128 @@
+<div class="wrap">
+  <header class="top">
+    <span class="deco" aria-hidden="true"><app-icon name="calendar" [size]="200" /></span>
+    <div class="intro">
+      <p class="eyebrow"><span class="bubble"><app-icon name="calendar" [size]="15" /></span> Agenda</p>
+      <h1>Demandes de visite</h1>
+      <p class="sub">Acceptez un créneau proposé, suggérez un autre horaire ou annulez une visite.</p>
+      @if (items().length) {
+        <div class="stats">
+          <span><app-icon name="clock" [size]="15" /> <b>{{ proposedCount() }}</b> proposée{{ proposedCount() > 1 ? 's' : '' }}</span>
+          <span><app-icon name="check" [size]="15" /> <b>{{ acceptedCount() }}</b> confirmée{{ acceptedCount() > 1 ? 's' : '' }}</span>
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="list">@for (s of skeletons; track s) { <div class="sk"></div> }</div>
+  } @else if (loadError()) {
+    <div class="empty">
+      <span class="orb"><app-icon name="alert" [size]="30" /></span>
+      <h2>Erreur de chargement</h2>
+      <p>{{ loadError() }}</p>
+      <button type="button" class="solid" (click)="load()">Réessayer</button>
+    </div>
+  } @else if (items().length) {
+    <div class="chips" role="group" aria-label="Filtrer par statut">
+      <button type="button" class="chip" [class.on]="!filter()" (click)="filter.set('')">Toutes <small>{{ items().length }}</small></button>
+      <button type="button" class="chip" [class.on]="filter() === 'PROPOSED'" (click)="filter.set('PROPOSED')">Proposées <small>{{ proposedCount() }}</small></button>
+      <button type="button" class="chip" [class.on]="filter() === 'ACCEPTED'" (click)="filter.set('ACCEPTED')">Confirmées <small>{{ acceptedCount() }}</small></button>
+    </div>
+
+    <div class="list">
+      @for (v of visible(); track v.id; let i = $index) {
+        <article class="card" [style.--i]="i">
+          <div class="row1">
+            <span class="st" [attr.data-s]="v.status">{{ v.status | statusLabel }}</span>
+            <span class="role-tag">
+              <app-icon [name]="isRequester(v) ? 'send' : 'home'" [size]="13" />
+              {{ isRequester(v) ? 'Visite demandée' : 'Visite reçue' }}
+            </span>
+            <small class="ref">Visite n°{{ v.id }}</small>
+          </div>
+
+          @if (v.property_id) {
+            <a class="prop-link" [routerLink]="['/properties', v.property_id]">
+              <h3>{{ v.property_title || ('Logement #' + v.property_id) }}</h3>
+            </a>
+          } @else {
+            <h3>{{ v.property_title || 'Visite' }}</h3>
+          }
+
+          @if (v.note) {
+            <blockquote>{{ v.note }}</blockquote>
+          }
+
+          <div class="slots">
+            @for (s of v.slots || []; track s.id) {
+              <div class="slot" [class.selected]="s.is_selected">
+                <div class="slot-info">
+                  <app-icon name="calendar" [size]="15" />
+                  <span>{{ formatSlot(s) }}</span>
+                  @if (s.is_selected) {
+                    <span class="badge-ok">Créneau retenu</span>
+                  } @else if (s.proposed_by_id === myId()) {
+                    <span class="badge-wait">Proposé par vous · en attente</span>
+                  } @else if (isPast(s)) {
+                    <span class="badge-wait">Expiré</span>
+                  }
+                </div>
+                @if (canAcceptSlot(v, s)) {
+                  <button type="button" class="ok sm" [disabled]="busy().includes(v.id)" (click)="respond(v, 'accept', s.id)">
+                    <app-icon name="check" [size]="15" /> Accepter
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          @if (proposingFor() === v.id) {
+            <form class="slot-form" [formGroup]="slotForm" (ngSubmit)="submitSlot(v)">
+              <label>
+                Début
+                <input type="datetime-local" formControlName="starts_at" />
+              </label>
+              <label>
+                Fin
+                <input type="datetime-local" formControlName="ends_at" />
+              </label>
+              <div class="sf-actions">
+                <button type="submit" class="ok sm" [disabled]="busy().includes(v.id)">Envoyer</button>
+                <button type="button" class="ghost sm" (click)="proposingFor.set(null)">Fermer</button>
+              </div>
+            </form>
+          }
+
+          <div class="actions">
+            <button type="button" class="ghost" [disabled]="busy().includes(v.id)" (click)="togglePropose(v)">
+              <app-icon name="clock" [size]="16" />
+              {{ proposingFor() === v.id ? 'Masquer le formulaire' : 'Proposer un autre créneau' }}
+            </button>
+            @if (v.status === 'PROPOSED' && !isRequester(v)) {
+              <button type="button" class="no" [disabled]="busy().includes(v.id)" (click)="respond(v, 'reject')">
+                <app-icon name="x" [size]="16" /> Refuser
+              </button>
+            } @else {
+              <button type="button" class="no" [disabled]="busy().includes(v.id)" (click)="respond(v, 'cancel')">
+                <app-icon name="x" [size]="16" /> Annuler la visite
+              </button>
+            }
+          </div>
+        </article>
+      } @empty {
+        <div class="none">
+          <p>Aucune visite avec ce statut.</p>
+          <button type="button" class="chip on" (click)="filter.set('')">Voir toutes les visites</button>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="empty">
+      <span class="orb"><span class="ring"></span><span class="ring r2"></span><app-icon name="calendar" [size]="30" /></span>
+      <h2>Aucune visite planifiée</h2>
+      <p>Les visites demandées sur vos annonces ou proposées aux propriétaires apparaîtront ici.</p>
+      <a class="solid" routerLink="/properties">Parcourir les logements <app-icon name="right" [size]="16" /></a>
+    </div>
+  }
+</div>

@@ -114,6 +114,7 @@
         }
         @if (auth.isSeeker() || auth.isOwner()) {
           <a routerLink="/rental-requests" routerLinkActive="on" (click)="closeAll()">Demandes</a>
+          <a routerLink="/visits" routerLinkActive="on" (click)="closeAll()">Visites</a>
           <a routerLink="/payments" routerLinkActive="on" (click)="closeAll()">Paiements</a>
           <a routerLink="/messages" routerLinkActive="on" (click)="closeAll()">Messages</a>
         }

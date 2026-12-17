@@ -23,6 +23,7 @@ export const routes: Routes = [
   { path: 'properties', loadChildren: () => import('./features/properties/properties.routes').then(m => m.PROPERTY_ROUTES) },
   { path: 'favorites', canActivate: [authGuard, roleGuard('SEEKER')], loadChildren: () => import('./features/favorites/favorites.routes').then(m => m.FAVORITE_ROUTES) },
   { path: 'rental-requests', canActivate: [authGuard, roleGuard('SEEKER', 'OWNER')], loadChildren: () => import('./features/rental-requests/rental-requests.routes').then(m => m.RENTAL_ROUTES) },
+  { path: 'visits', canActivate: [authGuard, roleGuard('SEEKER', 'OWNER')], loadChildren: () => import('./features/visits/visits.routes').then(m => m.VISIT_ROUTES) },
   { path: 'payments', canActivate: [authGuard], loadChildren: () => import('./features/payments/payments.routes').then(m => m.PAYMENT_ROUTES) },
   { path: 'messages', canActivate: [authGuard], loadChildren: () => import('./features/messaging/messaging.routes').then(m => m.MESSAGING_ROUTES) },
   { path: 'notifications', canActivate: [authGuard], loadChildren: () => import('./features/notifications/notifications.routes').then(m => m.NOTIFICATION_ROUTES) },

@@ -115,8 +115,22 @@ export interface PaymentTicket {
   applicant_label: string;
   is_group: boolean;
 }
-export interface Slot { id: number; starts_at: string; ends_at: string; }
-export interface Visit { id: number; status: string; property_id?: number; slots?: Slot[]; }
+export interface Slot {
+  id: number;
+  proposed_by_id?: number;
+  starts_at: string;
+  ends_at: string;
+  is_selected?: boolean;
+}
+export interface Visit {
+  id: number;
+  status: string;
+  property_id?: number;
+  property_title?: string;
+  requester_id?: number;
+  note?: string | null;
+  slots?: Slot[];
+}
 export interface ChatAttachment {
   id: number;
   original_name: string;

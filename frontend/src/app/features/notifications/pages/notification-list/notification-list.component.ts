@@ -41,7 +41,7 @@ private targetOf(n: AppNotification): string | null {
   switch (n.type) {
     case 'MESSAGE': return '/messages';
     case 'RENTAL_REQUEST': case 'RENTAL_RESPONSE': return '/rental-requests';
-    case 'VISIT': return '/rental-requests';
+    case 'VISIT': return '/visits';
     case 'ROOMMATE_REQUEST': return '/roommates/requests';
     case 'GROUP_INVITATION': return '/roommates';
     case 'NEW_PROPERTY': case 'PROPERTY_MODERATION': return '/properties/mine';
