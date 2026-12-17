@@ -65,6 +65,10 @@ input:focus,textarea:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3p
 .done>app-icon{width:62px;height:62px;border-radius:50%;display:inline-grid;place-items:center;background:var(--pri);color:var(--on-pri);box-shadow:0 10px 22px color-mix(in srgb,var(--pri) 30%,transparent)}
 .done h3{margin:.3rem 0 0;font:400 1.3rem Georgia,serif}.done p{margin:0;color:var(--mut)}
 .owner-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+.share-box{display:grid;gap:.4rem;padding:.75rem;border-radius:14px;background:var(--page);border:1px solid var(--line)}
+.share-box small{color:var(--mut);font-weight:600}
+.share-item{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem .75rem;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:.86rem;font-weight:600;cursor:pointer;text-align:left}
+.share-item:hover:not(:disabled){border-color:var(--pri);color:var(--pri)}
 .os-item{display:grid;gap:.15rem;padding:.75rem;border-radius:16px;background:var(--page);border:1px solid var(--line)}
 .os-ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--pri);margin-bottom:.2rem}
 .os-item b{font-size:1.3rem;color:var(--ink)}.os-item small{color:var(--mut);font-size:.8rem}

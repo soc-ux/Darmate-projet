@@ -43,7 +43,7 @@ private targetOf(n: AppNotification): string | null {
     case 'RENTAL_REQUEST': case 'RENTAL_RESPONSE': return '/rental-requests';
     case 'VISIT': return '/visits';
     case 'ROOMMATE_REQUEST': return '/roommates/requests';
-    case 'GROUP_INVITATION': return '/roommates';
+    case 'GROUP_INVITATION': return '/roommates/groups';
     case 'NEW_PROPERTY': case 'PROPERTY_MODERATION': return '/properties/mine';
     default: return null;
   }

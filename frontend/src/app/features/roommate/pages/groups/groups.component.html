@@ -1,0 +1,114 @@
+<section class="rm">
+  <nav class="subnav">
+    <a routerLink="/roommates" routerLinkActive="on" [routerLinkActiveOptions]="{exact:true}">Trouver un binôme</a>
+    <a routerLink="/roommates/me" routerLinkActive="on">Ma recherche</a>
+    <a routerLink="/roommates/requests" routerLinkActive="on">Demandes</a>
+    <a routerLink="/roommates/groups" routerLinkActive="on">Groupes</a>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="eyebrow">Colocation à plusieurs</span>
+      <h1>Mes groupes de colocation</h1>
+      <p>Créez un groupe, invitez vos colocataires, partagez des maisons dans le chat et louez ensemble.</p>
+    </div>
+  </header>
+
+  @if (pendingInvitations().length) {
+    <div class="inv-box">
+      <h2><app-icon name="users" [size]="18" /> Invitations reçues ({{ pendingInvitations().length }})</h2>
+      <div class="inv-list">
+        @for (inv of pendingInvitations(); track inv.id) {
+          <div class="inv-row">
+            <span>Invitation au groupe n°{{ inv.group_id }}</span>
+            <div class="btns">
+              <button type="button" class="btn-pri sm" [disabled]="busy()" (click)="respondInvitation(inv, true)">Accepter</button>
+              <button type="button" class="btn-ghost danger sm" [disabled]="busy()" (click)="respondInvitation(inv, false)">Refuser</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <form class="create-card" [formGroup]="form" (ngSubmit)="createGroup()">
+    <h2>Créer un nouveau groupe</h2>
+    <div class="create-row">
+      <label>
+        Nom du groupe
+        <input type="text" formControlName="name" placeholder="Ex : Coloc Ariana 2026" />
+      </label>
+      <label>
+        Places max (2–10)
+        <input type="number" min="2" max="10" formControlName="max_members" />
+      </label>
+      <button type="submit" class="btn-pri" [disabled]="form.invalid || busy()">
+        <app-icon name="plus" [size]="16" /> Créer le groupe
+      </button>
+    </div>
+  </form>
+
+  @if (loading()) {
+    <div class="grid">@for (i of [1, 2]; track i) { <div class="card skeleton" style="height:180px"></div> }</div>
+  } @else if (groups().length === 0) {
+    <div class="empty">
+      <div class="empty-ico">👥</div>
+      <h3>Aucun groupe pour le moment</h3>
+      <p>Créez un groupe ci-dessus puis invitez un binôme depuis l’onglet « Trouver un binôme ».</p>
+    </div>
+  } @else {
+    <div class="grid">
+      @for (g of groups(); track g.id) {
+        <article class="card">
+          <div class="g-head">
+            <div>
+              <h3>{{ g.name }}</h3>
+              <small>{{ (g.members ?? []).length }} / {{ g.max_members }} membres</small>
+            </div>
+            @if (g.conversation_id) {
+              <button type="button" class="btn-pri sm" (click)="openChat(g)">
+                <app-icon name="message" [size]="15" /> Chat de groupe
+              </button>
+            }
+          </div>
+
+          <ul class="members">
+            @for (m of g.members ?? []; track m.user_id) {
+              <li>
+                <span>{{ m.name }}</span>
+                <span class="role-pill" [class.adm]="m.role === 'ADMIN'">{{ m.role === 'ADMIN' ? 'Admin' : 'Membre' }}</span>
+              </li>
+            }
+          </ul>
+
+          @if (isGroupAdmin(g) && (g.members ?? []).length < g.max_members) {
+            <div class="invite-row">
+              @if (availableCandidates(g).length) {
+                <select [value]="inviteTargets()[g.id] || ''" (change)="setInviteTarget(g.id, $any($event.target).value)">
+                  <option value="">Inviter un binôme…</option>
+                  @for (c of availableCandidates(g); track c.profile.user_id) {
+                    <option [value]="c.profile.user_id">{{ c.display_name }} ({{ c.score }}%)</option>
+                  }
+                </select>
+                <button type="button" class="btn-ghost sm" [disabled]="!inviteTargets()[g.id] || busy()" (click)="sendInvite(g)">
+                  Inviter
+                </button>
+              } @else {
+                <small class="hint">Activez « Ma recherche » pour choisir un binôme dans la liste, ou invitez depuis « Trouver un binôme ».</small>
+              }
+            </div>
+          }
+
+          <div class="g-foot">
+            <a class="btn-ghost sm" routerLink="/properties">Parcourir les maisons</a>
+            @if (isGroupAdmin(g)) {
+              <button type="button" class="btn-ghost danger sm" [disabled]="busy()" (click)="deleteGroup(g)">Supprimer</button>
+            } @else {
+              <button type="button" class="btn-ghost danger sm" [disabled]="busy()" (click)="leaveGroup(g)">Quitter</button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

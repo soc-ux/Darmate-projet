@@ -43,6 +43,13 @@
             @if (m.body) {
               <div class="msg-text">{{ m.body }}</div>
             }
+            @if (m.property_id) {
+              <a class="prop-share" [routerLink]="['/properties', m.property_id]">
+                <app-icon name="home" [size]="15" />
+                <span>Voir le logement partagé (#{{ m.property_id }})</span>
+                <app-icon name="external" [size]="13" />
+              </a>
+            }
             @for (att of m.attachments ?? []; track att.id) {
               @if (isImage(att)) {
                 <div class="att-img-wrap">

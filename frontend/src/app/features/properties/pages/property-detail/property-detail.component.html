@@ -238,6 +238,16 @@
                 <a class="link" routerLink="/rental-requests">Suivre mes demandes</a></div>
             } @else {
               <form [formGroup]="rentalForm" (ngSubmit)="requestRental()">
+                @if (coliving(p) && myGroups().length) {
+                  <label>Type de demande
+                    <select formControlName="group_id">
+                      <option [ngValue]="null">Individuelle (moi uniquement)</option>
+                      @for (g of myGroups(); track g.id) {
+                        <option [ngValue]="g.id">En groupe : {{ g.name }} ({{ (g.members ?? []).length }}/{{ p.max_roommates }} max)</option>
+                      }
+                    </select>
+                  </label>
+                }
                 <label>Votre message
                   <textarea formControlName="message" rows="4" placeholder="Présentez-vous, parlez de votre projet…"></textarea></label>
                 @if (rentalForm.controls.message.touched && rentalForm.controls.message.invalid) { <small class="e">Écrivez au moins 10 caractères.</small> }
@@ -261,6 +271,21 @@
           }
 
           <button type="button" class="alt contact" (click)="contact()"><app-icon name="message" [size]="18" /> Contacter le propriétaire</button>
+          <button type="button" class="alt contact" (click)="toggleShare()"><app-icon name="users" [size]="18" /> Partager avec un colocataire / groupe</button>
+
+          @if (shareOpen()) {
+            <div class="share-box">
+              <small>Choisissez une discussion :</small>
+              @for (c of conversations(); track c.id) {
+                <button type="button" class="share-item" [disabled]="sharing()" (click)="shareInChat(c.id)">
+                  <span>{{ c.title || ('Discussion #' + c.id) }}</span>
+                  <app-icon name="send" [size]="14" />
+                </button>
+              } @empty {
+                <p class="muted">Aucune discussion pour le moment. Créez un groupe ou contactez un binôme dans « Colocataires ».</p>
+              }
+            </div>
+          }
         </div>
       </aside>
     } @else if (isOwnerView(p)) {

@@ -4,9 +4,10 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth.service';
 import { ToastService } from '../../../../core/toast.service';
-import { PropertyDetail, PropertyStats, RentalRequest, ReviewList } from '../../../../models';
+import { Conversation, Group, PropertyDetail, PropertyStats, RentalRequest, ReviewList } from '../../../../models';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { mediaUrls } from '../../../../shared/media-url';
+import { GroupService } from '../../../groups/services/group.service';
 import { MessagingService } from '../../../messaging/services/messaging.service';
 import { RentalService } from '../../../rental-requests/services/rental.service';
 import { VisitService } from '../../../visits/services/visit.service';
@@ -26,6 +27,7 @@ export class PropertyDetailComponent implements OnInit {
   private rentals = inject(RentalService);
   private visits = inject(VisitService);
   private chat = inject(MessagingService);
+  private groupsSvc = inject(GroupService);
   private router = inject(Router);
   private toast = inject(ToastService);
 
@@ -33,6 +35,10 @@ export class PropertyDetailComponent implements OnInit {
   reviews = signal<ReviewList | null>(null);
   ownerStats = signal<PropertyStats | null>(null);
   existingRental = signal<RentalRequest | null>(null);
+  myGroups = signal<Group[]>([]);
+  conversations = signal<Conversation[]>([]);
+  shareOpen = signal(false);
+  sharing = signal(false);
   sendingRent = signal(false);
 
   sel = signal(0);
@@ -46,6 +52,7 @@ export class PropertyDetailComponent implements OnInit {
   rentalForm = inject(FormBuilder).nonNullable.group({
     message: ['', [Validators.required, Validators.minLength(10)]],
     desired_move_in: '',
+    group_id: [null as number | null],
   });
   visitForm = inject(FormBuilder).nonNullable.group({
     starts_at: ['', Validators.required],
@@ -61,6 +68,9 @@ export class PropertyDetailComponent implements OnInit {
         this.svc.stats(n).subscribe((s) => this.ownerStats.set(s));
       } else if (this.canAct(p)) {
         this.loadExistingRental(n);
+        if (this.coliving(p)) {
+          this.groupsSvc.mine().subscribe({ next: (gs) => this.myGroups.set(gs), error: () => { /* ignore */ } });
+        }
       }
     });
     this.svc.reviews(n).subscribe((r) => this.reviews.set(r));
@@ -127,7 +137,7 @@ export class PropertyDetailComponent implements OnInit {
         property_id: propertyId,
         message: v.message,
         desired_move_in: v.desired_move_in || null,
-        group_id: null,
+        group_id: v.group_id ? Number(v.group_id) : null,
       })
       .subscribe({
         next: (created) => {
@@ -185,5 +195,32 @@ export class PropertyDetailComponent implements OnInit {
     this.chat
       .open(owner)
       .subscribe((c) => this.router.navigate(['/messages'], { queryParams: { c: c.id } }));
+  }
+
+  toggleShare(): void {
+    if (this.needLogin() || this.notAllowed()) return;
+    const next = !this.shareOpen();
+    this.shareOpen.set(next);
+    if (next && this.conversations().length === 0) {
+      this.chat.list().subscribe({
+        next: (list) => this.conversations.set(list),
+        error: () => { /* ignore */ },
+      });
+    }
+  }
+
+  shareInChat(convId: number): void {
+    const p = this.property();
+    if (!p || this.sharing()) return;
+    this.sharing.set(true);
+    this.chat.send(convId, `Je te partage ce logement : ${p.title} (${p.price} DT/mois)`, p.id).subscribe({
+      next: () => {
+        this.sharing.set(false);
+        this.shareOpen.set(false);
+        this.toast.show('Logement partagé dans la discussion !');
+        this.router.navigate(['/messages'], { queryParams: { c: convId } });
+      },
+      error: () => this.sharing.set(false),
+    });
   }
 }

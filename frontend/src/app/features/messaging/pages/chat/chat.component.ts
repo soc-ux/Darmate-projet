@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/auth.service';
 import { ToastService } from '../../../../core/toast.service';
@@ -17,7 +17,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, IconComponent],
+  imports: [ReactiveFormsModule, DatePipe, IconComponent, RouterLink],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.css',
 })

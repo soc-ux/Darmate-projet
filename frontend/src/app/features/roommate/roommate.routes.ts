@@ -7,4 +7,6 @@ export const ROOMMATE_ROUTES: Routes = [
     loadComponent: () => import('./pages/my-search/my-search.component').then(m => m.MySearchComponent) },
   { path: 'requests',
     loadComponent: () => import('./pages/requests/requests.component').then(m => m.RequestsComponent) },
+  { path: 'groups',
+    loadComponent: () => import('./pages/groups/groups.component').then(m => m.GroupsComponent) },
 ];

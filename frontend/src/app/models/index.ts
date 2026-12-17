@@ -161,8 +161,23 @@ export type Schedule = 'EARLY' | 'NIGHT' | 'FLEXIBLE';
 export interface RoommateProfile {id?: number; user_id: number; city_id?: number | null;budget_min?: number | string | null; budget_max?: number | string | null;smoker: boolean; has_pets: boolean; schedule: Schedule;cleanliness: number; sociability: number;about?: string | null; is_active: boolean;looking_for?: 'ROOM' | 'HOUSE';}
 export interface RoommateMatch { profile: RoommateProfile; display_name: string; score: number; }
 export interface RoommateRequest { id: number; status: string; message?: string | null; sender_id?: number; receiver_id?: number; created_at?: string; }
-export interface Group { id: number; name: string; max_members: number; members?: { user_id: number }[]; }
-export interface Invitation { id: number; group_id: number; status: string; }
+export interface GroupMember { user_id: number; name: string; role: string; }
+export interface Group {
+  id: number;
+  name: string;
+  creator_id?: number;
+  max_members: number;
+  members?: GroupMember[];
+  conversation_id?: number | null;
+}
+export interface Invitation {
+  id: number;
+  group_id: number;
+  inviter_id?: number;
+  invitee_id?: number;
+  status: string;
+  created_at?: string | null;
+}
 export interface Review { id: number; rating: number; comment?: string; }
 export interface ReviewList { items: Review[]; average: number | null; count: number; }
 export interface AdminUser { id: number; email: string; first_name?: string | null; last_name?: string | null; status: string; roles: string[]; created_at?: string | null; last_login_at?: string | null; }
