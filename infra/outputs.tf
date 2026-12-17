@@ -45,17 +45,17 @@ output "sns_topic_arn" {
 
 output "cloudwatch_backend_log_group" {
   description = "Log Group CloudWatch du backend"
-  value       = module.monitoring.backend_log_group_name
+  value       = aws_cloudwatch_log_group.logs_applicatifs_backend.name
 }
 
 output "cloudwatch_frontend_log_group" {
   description = "Log Group CloudWatch du frontend"
-  value       = module.monitoring.frontend_log_group_name
+  value       = aws_cloudwatch_log_group.logs_applicatifs_frontend.name
 }
 
 output "cloudwatch_system_log_group" {
   description = "Log Group CloudWatch des journaux systeme"
-  value       = module.monitoring.system_log_group_name
+  value       = aws_cloudwatch_log_group.logs_systeme_ec2.name
 }
 
 output "cloudwatch_alarm_names" {

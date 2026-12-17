@@ -21,40 +21,6 @@ resource "aws_sns_topic_subscription" "email_administrateur" {
   endpoint  = var.alert_email
 }
 
-# ── CloudWatch Log Groups (journaux applicatifs + systeme) ────────────────────
-moved {
-  from = aws_cloudwatch_log_group.backend
-  to   = aws_cloudwatch_log_group.logs_applicatifs_backend
-}
-
-resource "aws_cloudwatch_log_group" "logs_applicatifs_backend" {
-  name              = "/${var.project_name}/backend"
-  retention_in_days = 7
-  tags              = { Name = "${var.project_name}-logs-applicatifs-backend" }
-}
-
-moved {
-  from = aws_cloudwatch_log_group.frontend
-  to   = aws_cloudwatch_log_group.logs_applicatifs_frontend
-}
-
-resource "aws_cloudwatch_log_group" "logs_applicatifs_frontend" {
-  name              = "/${var.project_name}/frontend"
-  retention_in_days = 7
-  tags              = { Name = "${var.project_name}-logs-applicatifs-frontend" }
-}
-
-moved {
-  from = aws_cloudwatch_log_group.system
-  to   = aws_cloudwatch_log_group.logs_systeme_ec2
-}
-
-resource "aws_cloudwatch_log_group" "logs_systeme_ec2" {
-  name              = "/${var.project_name}/system"
-  retention_in_days = 7
-  tags              = { Name = "${var.project_name}-logs-systeme-ec2" }
-}
-
 # ── Alarmes CloudWatch -> SNS (rapides et declenchables en direct) ────────────
 moved {
   from = aws_cloudwatch_metric_alarm.backend_high_cpu

@@ -9,9 +9,26 @@ resource "random_password" "jwt_secret" {
 
 locals {
   effective_jwt_secret = var.jwt_secret_key != "" ? var.jwt_secret_key : random_password.jwt_secret.result
-  backend_log_group    = "/${var.project_name}/backend"
-  frontend_log_group   = "/${var.project_name}/frontend"
-  system_log_group     = "/${var.project_name}/system"
+}
+
+# CloudWatch Log Groups crees avant le module compute pour que terraform destroy
+# termine les instances EC2 avant de supprimer les Log Groups (evite leur recreation auto par l'agent).
+resource "aws_cloudwatch_log_group" "logs_applicatifs_backend" {
+  name              = "/${var.project_name}/backend"
+  retention_in_days = 7
+  tags              = { Name = "${var.project_name}-logs-applicatifs-backend" }
+}
+
+resource "aws_cloudwatch_log_group" "logs_applicatifs_frontend" {
+  name              = "/${var.project_name}/frontend"
+  retention_in_days = 7
+  tags              = { Name = "${var.project_name}-logs-applicatifs-frontend" }
+}
+
+resource "aws_cloudwatch_log_group" "logs_systeme_ec2" {
+  name              = "/${var.project_name}/system"
+  retention_in_days = 7
+  tags              = { Name = "${var.project_name}-logs-systeme-ec2" }
 }
 
 # 1. Module Reseau (VPC, 6 subnets multi-AZ, IGW, NAT Gateway, VPC Endpoint S3)
@@ -68,9 +85,9 @@ module "compute" {
   s3_bucket_name          = module.storage.bucket_name
   jwt_secret_key          = local.effective_jwt_secret
   admin_password          = var.admin_password
-  backend_log_group_name  = local.backend_log_group
-  frontend_log_group_name = local.frontend_log_group
-  system_log_group_name   = local.system_log_group
+  backend_log_group_name  = aws_cloudwatch_log_group.logs_applicatifs_backend.name
+  frontend_log_group_name = aws_cloudwatch_log_group.logs_applicatifs_frontend.name
+  system_log_group_name   = aws_cloudwatch_log_group.logs_systeme_ec2.name
   depends_on              = [module.network, module.database, module.storage]
 }
 
