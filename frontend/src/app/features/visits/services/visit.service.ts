@@ -8,9 +8,14 @@ import { Visit } from '../../../models';
 export class VisitService {
   private http = inject(HttpClient); private u = `${environment.apiUrl}/visits`;
   request(b: { property_id: number; slots: { starts_at: string; ends_at: string }[]; note: string | null; rental_request_id: number | null }): Observable<Visit> { return this.http.post<Visit>(this.u, b); }
-  calendar(start?: string, end?: string, includeRejected = true): Observable<Visit[]> {
+  calendar(start?: string, end?: string, includeRejected = true, includeCancelled = true): Observable<Visit[]> {
     return this.http.get<Visit[]>(`${this.u}/calendar`, {
-      params: toParams({ start, end, include_rejected: includeRejected ? 'true' : undefined }),
+      params: toParams({
+        start,
+        end,
+        include_rejected: includeRejected ? 'true' : undefined,
+        include_cancelled: includeCancelled ? 'true' : undefined,
+      }),
     });
   }
   proposeSlots(id: number, slots: { starts_at: string; ends_at: string }[]): Observable<Visit> { return this.http.post<Visit>(`${this.u}/${id}/slots`, { slots }); }

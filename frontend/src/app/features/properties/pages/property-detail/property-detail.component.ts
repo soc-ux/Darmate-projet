@@ -201,9 +201,13 @@ export class PropertyDetailComponent implements OnInit {
     if (this.needLogin() || this.notAllowed()) return;
     const next = !this.shareOpen();
     this.shareOpen.set(next);
-    if (next && this.conversations().length === 0) {
-      this.chat.list().subscribe({
-        next: (list) => this.conversations.set(list),
+    if (next) {
+      const ownerId = this.property()?.owner_id;
+      this.chat.list({ shareableOnly: true, excludeUserId: ownerId }).subscribe({
+        next: (list) =>
+          this.conversations.set(
+            list.filter((c) => c.type === 'GROUP' || !ownerId || !(c.member_ids ?? []).includes(ownerId)),
+          ),
         error: () => { /* ignore */ },
       });
     }

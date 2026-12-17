@@ -50,10 +50,13 @@ class OpenPrivateConversation:
 
 class ListConversations:
     def __init__(self, conversations: ports.ConversationRepository, access: ConversationAccess, messages: ports.MessageRepository,
-                 members: ports.ConversationMemberRepository, groups: ports.GroupRepository, directory: UserDirectory) -> None:
-        self.conversations, self.access, self.messages, self.members, self.groups, self.directory = conversations, access, messages, members, groups, directory
+                 members: ports.ConversationMemberRepository, groups: ports.GroupRepository, directory: UserDirectory,
+                 users: ports.UserRepository) -> None:
+        self.conversations, self.access, self.messages, self.members, self.groups, self.directory, self.users = (
+            conversations, access, messages, members, groups, directory, users
+        )
 
-    def execute(self, actor: Actor) -> list[ConversationView]:
+    def execute(self, actor: Actor, shareable_only: bool = False, exclude_user_id: int | None = None) -> list[ConversationView]:
         out = []
         for c in self.conversations.list_for_user(actor.id):
             ids = self.access.member_ids(c.id)
@@ -61,7 +64,14 @@ class ListConversations:
                 g = self.groups.get(c.group_id)
                 title = g.name if g else "Groupe"
             else:
-                title = self.directory.name_of(next((i for i in ids if i != actor.id), actor.id))
+                other_id = next((i for i in ids if i != actor.id), actor.id)
+                if exclude_user_id is not None and other_id == exclude_user_id:
+                    continue
+                if shareable_only:
+                    other_roles = self.users.get_roles(other_id)
+                    if "OWNER" in other_roles or "SEEKER" not in other_roles:
+                        continue
+                title = self.directory.name_of(other_id)
             me = self.members.find(c.id, actor.id)
             out.append(ConversationView(c, title, ids, self.messages.last_message(c.id),
                                         self.messages.unread_count(c.id, actor.id, me.last_read_at)))

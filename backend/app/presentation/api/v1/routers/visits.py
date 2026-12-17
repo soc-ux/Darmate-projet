@@ -73,6 +73,7 @@ def calendar(
     start: datetime | None = None,
     end: datetime | None = None,
     include_rejected: bool = False,
+    include_cancelled: bool = False,
     actor: Actor = Depends(get_current_actor),
     usecase: uc.VisitCalendar = Depends(provide(uc.VisitCalendar)),
 ):
@@ -83,6 +84,7 @@ def calendar(
             _utc(start) if start else None,
             _utc(end) if end else None,
             include_rejected=include_rejected,
+            include_cancelled=include_cancelled,
         )
     ]
 

@@ -30,12 +30,16 @@ h1::after{content:"";display:block;width:64px;height:3px;margin-top:.6rem;border
 .st[data-s=PROPOSED]{background:color-mix(in srgb,var(--acc) 20%,var(--page));color:#92400e}
 .st[data-s=ACCEPTED]{background:color-mix(in srgb,var(--pri) 14%,var(--page));color:var(--pri)}
 .st[data-s=REJECTED]{background:color-mix(in srgb,var(--rose) 14%,var(--page));color:#be123c}
+.st[data-s=CANCELLED]{background:var(--soft);color:var(--mut)}
 .prop-link{color:inherit;text-decoration:none}
 h3{margin:0;font:400 1.25rem/1.25 Georgia,serif}.prop-link:hover h3{color:var(--pri)}
 blockquote{margin:0;padding:.55rem .9rem;border-left:3px solid var(--pri);background:color-mix(in srgb,var(--pri) 5%,var(--page));border-radius:0 12px 12px 0;color:var(--mut);font-style:italic}
 
 .reject-box{display:flex;gap:.65rem;align-items:flex-start;padding:.75rem 1rem;border-radius:14px;border:1px solid color-mix(in srgb,var(--rose) 35%,transparent);background:color-mix(in srgb,var(--rose) 8%,var(--page));color:#be123c}
 .reject-box p{margin:.2rem 0 0;font-size:.92rem;color:var(--ink)}
+.cancel-box{display:flex;gap:.65rem;align-items:flex-start;padding:.75rem 1rem;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--mut)}
+.cancel-box strong{color:var(--ink)}
+.cancel-box p{margin:.2rem 0 0;font-size:.92rem;color:var(--mut)}
 
 .slots{display:grid;gap:.55rem}
 .slot{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;padding:.7rem .95rem;border-radius:14px;border:1px solid var(--line);background:var(--page)}
