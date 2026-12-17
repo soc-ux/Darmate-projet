@@ -94,7 +94,7 @@ def payment_out(v: dto.PaymentView) -> spay.PaymentOut:
         status=p.status,
         payment_method=p.payment_method,
         ticket_number=p.ticket_number,
-        ticket_code=p.ticket_code,
+        ticket_code=p.ticket_code if p.status == spay.PaymentStatus.PAID else None,
         paid_at=p.paid_at,
         created_at=p.created_at,
     )

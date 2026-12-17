@@ -3,7 +3,7 @@ import secrets
 from decimal import Decimal
 
 from app.application.dto.dto import Actor, Page, PaymentInitView, PaymentPreview, PaymentView
-from app.application.interfaces.services import KonnectInitRequest, PaymentGateway, UnitOfWork
+from app.application.interfaces.services import KonnectInitRequest, KonnectPaymentDetails, PaymentGateway, UnitOfWork
 from app.application.use_cases.common import AuditService, NotificationService, UserDirectory
 from app.application.use_cases.rentals import RentalAccess
 from app.core.clock import utcnow
@@ -272,10 +272,28 @@ class VerifyAndConfirmPayment:
         details = self.gateway.get_payment_details(p.konnect_payment_ref)
         expected_millimes = int((p.total_amount * Decimal("1000")).quantize(Decimal("1")))
 
+        # Repli partagé via RDS si simulate et verify atteignent des instances EC2 différentes derrière l'ALB
+        if (
+            p.konnect_payment_ref.startswith("SIM-")
+            and details.status == "pending"
+            and p.ticket_code in ("__sim_complete__", "__sim_fail__")
+        ):
+            sim_completed = p.ticket_code == "__sim_complete__"
+            details = KonnectPaymentDetails(
+                payment_ref=p.konnect_payment_ref,
+                status="completed" if sim_completed else "failed",
+                amount_millimes=expected_millimes,
+                reached_amount_millimes=expected_millimes if sim_completed else 0,
+                payment_method=p.payment_method,
+                order_id=p.order_id,
+            )
+
         if details.status != "completed":
             if details.status == "failed" or failed_hint:
                 p.status = PaymentStatus.FAILED
                 p.payment_method = details.payment_method or p.payment_method
+                if p.ticket_code and p.ticket_code.startswith("__sim_"):
+                    p.ticket_code = None
                 self.payments.update(p)
                 self.audit.log(actor_id, "payment.failed", "payment", p.id, ref=p.konnect_payment_ref)
                 self.uow.commit()
@@ -361,15 +379,16 @@ class VerifyAndConfirmPayment:
 
 
 class SimulateSandboxPayment:
-    """Permet au simulateur Konnect local (dev uniquement) de valider ou échouer un paiement."""
+    """Permet au simulateur Konnect sandbox de valider ou échouer un paiement."""
 
     def __init__(
         self,
         payments: ports.PaymentRepository,
         requests: ports.RentalRequestRepository,
         gateway: PaymentGateway,
+        uow: UnitOfWork,
     ) -> None:
-        self.payments, self.requests, self.gateway = payments, requests, gateway
+        self.payments, self.requests, self.gateway, self.uow = payments, requests, gateway, uow
 
     def execute(self, actor: Actor, payment_ref: str, action: str, payment_method: str = "bank_card") -> None:
         p = self.payments.get_by_ref(payment_ref)
@@ -382,6 +401,12 @@ class SimulateSandboxPayment:
         if p.status != PaymentStatus.PENDING:
             raise ConflictError("Ce paiement n'est plus en attente.")
         self.gateway.simulate_payment(payment_ref, action, payment_method)
+        # Persiste l'état simulé en base pour le rendre visible à toutes les instances Backend
+        if payment_ref.startswith("SIM-"):
+            p.payment_method = payment_method
+            p.ticket_code = f"__sim_{action}__"
+            self.payments.update(p)
+            self.uow.commit()
 
 
 class ListPayments:

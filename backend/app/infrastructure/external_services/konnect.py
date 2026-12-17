@@ -45,7 +45,7 @@ class KonnectPaymentGateway(ports.PaymentGateway):
         return not (self.api_key and self.wallet_id)
 
     def _ensure_configured(self) -> None:
-        if self.is_simulation_mode and (settings.is_production or not self.allow_mock):
+        if self.is_simulation_mode and not self.allow_mock:
             raise ValidationFailedError(
                 "La passerelle Konnect n'est pas configurée (KONNECT_API_KEY et KONNECT_WALLET_ID requis)."
             )
@@ -156,8 +156,8 @@ class KonnectPaymentGateway(ports.PaymentGateway):
         )
 
     def simulate_payment(self, payment_ref: str, action: str, payment_method: str = "bank_card") -> None:
-        if not self.is_simulation_mode or settings.is_production or not self.allow_mock:
-            raise ConflictError("La simulation n'est disponible qu'en mode sandbox local.")
+        if not self.is_simulation_mode or not self.allow_mock:
+            raise ConflictError("La simulation n'est disponible qu'en mode sandbox.")
         if not payment_ref.startswith("SIM-"):
             raise ValidationFailedError("Seuls les paiements de simulation locale peuvent être simulés.")
         with self._mock_lock:

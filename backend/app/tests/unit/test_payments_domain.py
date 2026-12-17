@@ -100,3 +100,32 @@ def test_konnect_gateway_http_init_and_verify():
     assert details.reached_amount_millimes == 650000
     assert details.payment_method == "bank_card"
     assert calls[0][2] == "test-key"
+
+
+def test_konnect_sandbox_mock_works_in_production_when_allowed(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "environment", "production")
+    gw = KonnectPaymentGateway(api_key="", wallet_id="", allow_mock=True)
+    res = gw.init_payment(
+        KonnectInitRequest(
+            order_id="DM-1-PROD",
+            rental_request_id=1,
+            amount_millimes=500000,
+            description="Test",
+            first_name="Amal",
+            last_name="Ben",
+            email="amal@test.tn",
+            phone=None,
+            success_url="http://alb/payments/callback",
+            fail_url="http://alb/payments/callback",
+        )
+    )
+    assert res.is_sandbox_simulation
+    assert res.payment_ref.startswith("SIM-")
+    gw.simulate_payment(res.payment_ref, "complete", "bank_card")
+    assert gw.get_payment_details(res.payment_ref).status == "completed"
+
+    gw_blocked = KonnectPaymentGateway(api_key="", wallet_id="", allow_mock=False)
+    with pytest.raises(ValidationFailedError):
+        gw_blocked.get_payment_details(res.payment_ref)

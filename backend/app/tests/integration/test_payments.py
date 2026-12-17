@@ -209,3 +209,35 @@ def test_rental_list_resilient_when_group_member_or_payment_table_missing(client
     recv = client.get(f"{API}/rental-requests", params={"box": "received"}, headers=owner)
     assert recv.status_code == 200, recv.text
     assert len(recv.json()) == 1 and recv.json()[0]["id"] == rid
+
+
+def test_payment_simulation_survives_multi_instance_memory_reset(client, city_id, category_id):
+    from app.application.interfaces.services import PaymentGateway
+    from app.infrastructure.container import _SINGLETONS
+
+    _, owner, _, seeker, _, rid = _setup_accepted_rental(client, city_id, category_id, price="750.00")
+    client.patch(f"{API}/rental-requests/{rid}/status", json={"status": "ACCEPTED"}, headers=owner)
+
+    init_res = client.post(f"{API}/payments/init", json={"rental_request_id": rid}, headers=seeker).json()
+    ref = init_res["payment_ref"]
+
+    sim = client.post(
+        f"{API}/payments/sandbox/simulate",
+        json={"payment_ref": ref, "action": "complete", "payment_method": "bank_card"},
+        headers=seeker,
+    )
+    assert sim.status_code == 204
+
+    # L'historique ne doit pas exposer le marqueur interne tant que le paiement est PENDING
+    pending = client.get(f"{API}/payments", headers=seeker).json()[0]
+    assert pending["ticket_code"] is None
+
+    # Simule une 2e instance EC2 derrière l'ALB dont le cache mémoire _mock_payments est vide
+    _SINGLETONS[PaymentGateway]._mock_payments.clear()
+
+    ver = client.post(f"{API}/payments/verify", json={"payment_ref": ref}, headers=seeker)
+    assert ver.status_code == 200, ver.text
+    paid = ver.json()
+    assert paid["status"] == "PAID"
+    assert paid["payment_method"] == "bank_card"
+    assert paid["ticket_number"] and paid["ticket_code"]
